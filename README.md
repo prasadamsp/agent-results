@@ -2,10 +2,15 @@
 
 A small play app for Klasse 1 Deutsch and Mathematik in Hessen. The child plays. Parents get an English card for each game.
 
-Phase 1 has two games:
+The picture path on `/` opens seven games:
 
 - `/play/anlaut` — first sound (Anlaut)
+- `/play/silben` — speaking beats (Silben)
+- `/play/lesen` — first words, then a short sentence
 - `/play/wie-viele` — how many, from 1 to 20
+- `/play/zahlenhaus` — split a number into two parts
+- `/play/rechnen` — plus and minus, answers from 0 to 20
+- `/play/formen` — shapes and where the ball is
 
 Parent pages live under `/parents`, including `/parents/about` for the Hessen sources and the gaps in them. Progress stays in the browser. No account, and no child’s name in the saved data.
 

@@ -13,6 +13,7 @@ export type GameProgress = {
 
 type Store = {
   games: Record<string, GameProgress>;
+  jar?: number;
 };
 
 function emptyStore(): Store {
@@ -27,7 +28,8 @@ export function loadProgress(): Store {
     if (!parsed || typeof parsed !== "object" || !("games" in parsed)) return emptyStore();
     const games = (parsed as Store).games;
     if (!games || typeof games !== "object") return emptyStore();
-    return { games };
+    const jar = "jar" in parsed && typeof (parsed as Store).jar === "number" ? (parsed as Store).jar : undefined;
+    return { games, jar };
   } catch {
     return emptyStore();
   }
@@ -41,13 +43,22 @@ export function recordSession(gameId: string, firstTryStars: number): void {
   const all = loadProgress();
   const prev = all.games[gameId];
   const stars = Math.max(0, Math.min(5, firstTryStars));
+  const already = Object.values(all.games).reduce((sum, game) => sum + game.bestFirstTry, 0);
   all.games[gameId] = {
     sessions: (prev?.sessions ?? 0) + 1,
     bestFirstTry: Math.max(prev?.bestFirstTry ?? 0, stars),
     lastFirstTry: stars,
     lastFinishedAt: new Date().toISOString(),
   };
+  const base = typeof all.jar === "number" ? all.jar : already;
+  all.jar = base + stars;
   localStorage.setItem(KEY, JSON.stringify(all));
+}
+
+export function starJar(): number {
+  const all = loadProgress();
+  if (typeof all.jar === "number") return all.jar;
+  return Object.values(all.games).reduce((sum, game) => sum + game.bestFirstTry, 0);
 }
 
 export function formatWhen(iso: string): string {

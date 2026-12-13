@@ -68,8 +68,9 @@ export function ParentHome() {
       <p className="hello">For Adhira’s parents</p>
       <h1>Klasse 1 in Hessen</h1>
       <p className="lede">
-        Your child can play two short games: the first sound in a word, and how many dots, up to 20. This page is the
-        map for adults. The same games are for any Hessen Klasse 1 family. Nothing is saved under a child’s name.
+        Your child can play along a picture path: first sounds, speaking beats, first words, how many, a number house,
+        plus and minus, then shapes. This page is the map for adults, in the same order. The games are for any Hessen
+        Klasse 1 family. Nothing is saved under a child’s name.
       </p>
       <section className="rule" aria-labelledby="rule-title">
         <h2 id="rule-title">What to leave for the teacher</h2>
@@ -186,8 +187,8 @@ export function AboutPage() {
       <h1>About these cards</h1>
       <p>
         This is a parent and child companion for Klasse 1 Deutsch and Mathematik in Hessen. It is not a site of the
-        Hessisches Kultusministerium. The games are original. Two are ready: first sounds, and counting to 20. Later
-        games follow the same path: Silben, first words, Zahlenhaus, plus and minus, then shapes.
+        Hessisches Kultusministerium. The games are original. The path is first sounds, speaking beats, first words,
+        counting to 20, a number house, plus and minus, then shapes and place.
       </p>
       <h2>What the plans actually say</h2>
       <p>

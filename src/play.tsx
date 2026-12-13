@@ -1,18 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { chime, speakGerman } from "./audio";
+import { chime, speakGerman, speakGermanParts } from "./audio";
 import {
   buildAnlautRounds,
   buildCountRounds,
+  buildFormRounds,
+  buildHouseRounds,
+  buildReadRounds,
+  buildSilbenRounds,
+  buildSumRounds,
+  jarSpeech,
   numberWord,
   type AnlautRound,
   type CountRound,
+  type FormRound,
+  type HouseRound,
+  type PlaceKind,
+  type ReadRound,
+  type ShapeKind,
+  type SilbeItem,
+  type SumRound,
 } from "./data";
 import { AgainIcon, GrownupIcon, HouseIcon, SpeakerIcon, StarIcon } from "./icons";
 import { Picture, TenFrames } from "./pictures";
 import { Pip, type PipMood } from "./pip";
-import { recordSession } from "./progress";
+import { progressFor, recordSession, starJar } from "./progress";
+import { NumberHouse, PlaceCard, ShapeTile, SumScene } from "./scenes";
 
 type StarKind = "wait" | "gold" | "soft";
 
@@ -21,6 +35,7 @@ type Choice = {
   correct: boolean;
   aria: string;
   content: ReactNode;
+  hint?: string;
 };
 
 type Task = {
@@ -28,10 +43,21 @@ type Task = {
   prompt: string;
   retry: string;
   praise: string;
+  promptParts?: readonly string[];
+  retryParts?: readonly string[];
+  layout?: "row" | "stack";
   scene: ReactNode;
+  solvedScene?: ReactNode;
   payoff?: ReactNode;
   choices: Choice[];
 };
+
+function sayTask(task: Task, which: "prompt" | "retry" | "praise"): () => void {
+  if (which === "prompt" && task.promptParts) return speakGermanParts(task.promptParts);
+  if (which === "retry" && task.retryParts) return speakGermanParts(task.retryParts);
+  const line = which === "praise" ? task.praise : which === "retry" ? task.retry : task.prompt;
+  return speakGerman(line);
+}
 
 function makeAnlautTasks(rounds: AnlautRound[]): Task[] {
   return rounds.map((round, index) => ({
@@ -76,6 +102,170 @@ function makeCountTasks(rounds: CountRound[]): Task[] {
       content: <span className="big-glyph">{value}</span>,
     })),
   }));
+}
+
+const SHAPE_SPEECH: Record<ShapeKind, string> = {
+  kreis: "Tippe den Kreis.",
+  dreieck: "Tippe das Dreieck.",
+  viereck: "Tippe das Viereck.",
+};
+
+const PLACE_SPEECH: Record<PlaceKind, string> = {
+  oben: "Der Ball ist oben.",
+  unten: "Der Ball ist unten.",
+  links: "Der Ball ist links.",
+};
+
+const SHAPE_NAME: Record<ShapeKind, string> = {
+  kreis: "Kreis",
+  dreieck: "Dreieck",
+  viereck: "Viereck",
+};
+
+const PLACE_NAME: Record<PlaceKind, string> = {
+  oben: "Oben",
+  unten: "Unten",
+  links: "Links",
+};
+
+function makeSilbenTasks(rounds: SilbeItem[]): Task[] {
+  return rounds.map((round, index) => ({
+    id: round.id,
+    prompt: index === 0 ? "Hör zu. Wie viele Silben?" : "Wie viele?",
+    retry: "Wie viele?",
+    praise: `Ja! ${numberWord(round.count)}.`,
+    promptParts:
+      index === 0 ? ["Hör zu.", ...round.parts, "Wie viele Silben?"] : [...round.parts, "Wie viele?"],
+    retryParts: [...round.parts],
+    scene: <Picture id={round.id} />,
+    payoff: <p className="payoff">{round.parts.join(" · ")}</p>,
+    choices: [1, 2, 3].map((value) => ({
+      id: String(value),
+      correct: value === round.count,
+      aria: numberWord(value),
+      content: <span className="big-glyph">{value}</span>,
+    })),
+  }));
+}
+
+function makeReadTasks(rounds: ReadRound[]): Task[] {
+  return rounds.map((round) => {
+    if (round.kind === "word") {
+      return {
+        id: round.item.id,
+        prompt: "Tippe das Wort.",
+        retry: "Tippe das Wort.",
+        praise: `Ja! ${round.item.word}.`,
+        scene: <Picture id={round.item.id} />,
+        payoff: <p className="payoff">{round.item.word}</p>,
+        choices: round.choices.map((choice) => ({
+          id: choice.id,
+          correct: choice.id === round.item.id,
+          aria: choice.word,
+          hint: choice.word,
+          content: <span className="word-glyph">{choice.word}</span>,
+        })),
+      };
+    }
+    return {
+      id: round.item.id,
+      prompt: "Tippe den Satz.",
+      retry: "Tippe den Satz.",
+      praise: `Ja! ${round.item.sentence}`,
+      layout: "stack" as const,
+      scene: <Picture id={round.item.picture} />,
+      payoff: <p className="payoff payoff-sentence">{round.item.sentence}</p>,
+      choices: round.choices.map((choice) => ({
+        id: choice.id,
+        correct: choice.id === round.item.id,
+        aria: choice.sentence,
+        hint: choice.sentence,
+        content: <span className="sentence">{choice.sentence}</span>,
+      })),
+    };
+  });
+}
+
+function makeHouseTasks(rounds: HouseRound[]): Task[] {
+  return rounds.map((round) => ({
+    id: `house-${round.total}-${round.known}`,
+    prompt: `Das Zahlenhaus ist ${numberWord(round.total)}. ${numberWord(round.known)} und wie viele?`,
+    retry: `${numberWord(round.known)} und wie viele?`,
+    praise: `Ja! ${numberWord(round.known)} und ${numberWord(round.missing)} ist ${numberWord(round.total)}.`,
+    scene: <NumberHouse total={round.total} known={round.known} />,
+    solvedScene: <NumberHouse total={round.total} known={round.known} missing={round.missing} />,
+    payoff: (
+      <p className="payoff">
+        {round.known} und {round.missing}
+      </p>
+    ),
+    choices: round.choices.map((value) => ({
+      id: String(value),
+      correct: value === round.missing,
+      aria: numberWord(value),
+      content: <span className="big-glyph">{value}</span>,
+    })),
+  }));
+}
+
+function makeSumTasks(rounds: SumRound[]): Task[] {
+  return rounds.map((round, index) => {
+    const sign = round.op === "+" ? "plus" : "minus";
+    const spoken = `${numberWord(round.a)} ${sign} ${numberWord(round.b)}`;
+    return {
+      id: `sum-${index}-${round.a}${round.op}${round.b}`,
+      prompt: index === 0 ? `${spoken}. Tippe die Zahl.` : spoken,
+      retry: spoken,
+      praise: `Ja! ${numberWord(round.result)}.`,
+      scene: <SumScene a={round.a} b={round.b} op={round.op} />,
+      payoff: (
+        <p className="payoff">
+          {round.a} {round.op} {round.b} = {round.result}
+        </p>
+      ),
+      choices: round.choices.map((value) => ({
+        id: String(value),
+        correct: value === round.result,
+        aria: numberWord(value),
+        content: <span className="big-glyph">{value}</span>,
+      })),
+    };
+  });
+}
+
+function makeFormTasks(rounds: FormRound[]): Task[] {
+  return rounds.map((round, index) => {
+    if (round.kind === "shape") {
+      const shapes: ShapeKind[] = ["kreis", "dreieck", "viereck"];
+      return {
+        id: `shape-${round.shape}-${index}`,
+        prompt: SHAPE_SPEECH[round.shape],
+        retry: SHAPE_SPEECH[round.shape],
+        praise: `Ja! ${SHAPE_NAME[round.shape]}.`,
+        scene: <ShapeTile kind={round.shape} />,
+        choices: shapes.map((shape) => ({
+          id: shape,
+          correct: shape === round.shape,
+          aria: SHAPE_NAME[shape],
+          content: <ShapeTile kind={shape} />,
+        })),
+      };
+    }
+    const places: PlaceKind[] = ["oben", "unten", "links"];
+    return {
+      id: `place-${round.place}-${index}`,
+      prompt: PLACE_SPEECH[round.place],
+      retry: PLACE_SPEECH[round.place],
+      praise: `Ja! ${PLACE_NAME[round.place]}.`,
+      scene: <PlaceCard place={round.place} />,
+      choices: places.map((place) => ({
+        id: place,
+        correct: place === round.place,
+        aria: PLACE_NAME[place],
+        content: <PlaceCard place={place} />,
+      })),
+    };
+  });
 }
 
 function StarRow({ stars }: { stars: StarKind[] }) {
@@ -146,7 +336,7 @@ function GameSession({
 
   useEffect(() => {
     if (phase !== "play" || !task) return;
-    return speakGerman(task.prompt);
+    return sayTask(task, "prompt");
   }, [phase, task]);
 
   function choose(choice: Choice) {
@@ -160,7 +350,7 @@ function GameSession({
       setMood("happy");
       setLive("Richtig");
       chime("yes");
-      speakGerman(task.praise);
+      sayTask(task, "praise");
       const gold = next.filter((star) => star === "gold").length;
       const finished = index + 1 >= tasks.length;
       if (finished) recordSession(gameId, gold);
@@ -185,7 +375,7 @@ function GameSession({
     setMood("think");
     setLive("Noch einmal");
     chime("no");
-    speakGerman(task.retry);
+    sayTask(task, "retry");
   }
 
   if (phase === "done" || !task) {
@@ -204,7 +394,7 @@ function GameSession({
           className="icon-btn"
           aria-label="Nochmal hören"
           data-testid="speaker"
-          onClick={() => speakGerman(solved ? task.praise : task.prompt)}
+          onClick={() => sayTask(task, solved ? "praise" : "prompt")}
         >
           <SpeakerIcon />
         </button>
@@ -215,26 +405,42 @@ function GameSession({
       </div>
       <div className="stage">
         <div className="scene" data-testid={`scene-${task.id}`}>
-          {task.scene}
+          {solved && task.solvedScene ? task.solvedScene : task.scene}
         </div>
         {solved && task.payoff ? task.payoff : <div className="payoff payoff-spacer" aria-hidden />}
-        <div className="choices">
+        <div className={task.layout === "stack" ? "choices choices-stack" : "choices"}>
           {task.choices.map((choice) => {
             const isNo = wrong.includes(choice.id);
             const isYes = solved && choice.correct;
             return (
-              <button
-                key={choice.id}
-                type="button"
-                className={`choice${isYes ? " is-yes" : ""}${isNo ? " is-no" : ""}`}
-                aria-label={choice.aria}
-                data-testid="choice"
-                data-correct={choice.correct ? "true" : "false"}
-                disabled={locked || isNo}
-                onClick={() => choose(choice)}
-              >
-                {choice.content}
-              </button>
+              <div className="choice-slot" key={choice.id}>
+                <button
+                  type="button"
+                  className={`choice${isYes ? " is-yes" : ""}${isNo ? " is-no" : ""}`}
+                  aria-label={choice.aria}
+                  data-testid="choice"
+                  data-correct={choice.correct ? "true" : "false"}
+                  disabled={locked || isNo}
+                  onClick={() => choose(choice)}
+                >
+                  {choice.content}
+                </button>
+                {choice.hint ? (
+                  <button
+                    type="button"
+                    className="choice-hint"
+                    aria-label="Hör das Wort"
+                    data-testid="choice-hint"
+                    disabled={locked}
+                    onClick={() => {
+                      setMissed(true);
+                      speakGerman(choice.hint ?? "");
+                    }}
+                  >
+                    <SpeakerIcon />
+                  </button>
+                ) : null}
+              </div>
             );
           })}
         </div>
@@ -254,8 +460,40 @@ function PlayShell({ children }: { children: ReactNode }) {
   );
 }
 
+const PATH_STOPS: { id: string; speech: string; art: ReactNode }[] = [
+  {
+    id: "anlaut",
+    speech: "Deutsch. Erster Laut.",
+    art: (
+      <>
+        <Picture id="apfel" />
+        <span className="stop-mark">A</span>
+      </>
+    ),
+  },
+  { id: "silben", speech: "Silben.", art: <Picture id="sonne" /> },
+  { id: "lesen", speech: "Lesen.", art: <Picture id="fisch" /> },
+  { id: "wie-viele", speech: "Wie viele?", art: <TenFrames n={7} /> },
+  { id: "zahlenhaus", speech: "Zahlenhaus.", art: <NumberHouse total={5} known={2} /> },
+  { id: "rechnen", speech: "Plus und Minus.", art: <SumScene a={3} b={2} op="+" /> },
+  { id: "formen", speech: "Formen.", art: <ShapeTile kind="dreieck" /> },
+];
+
+function StopStars({ gameId }: { gameId: string }) {
+  const saved = progressFor(gameId);
+  if (!saved || saved.sessions < 1) return null;
+  return (
+    <span className="stop-stars" aria-hidden>
+      {Array.from({ length: 5 }, (_, index) => (
+        <StarIcon key={index} kind={index < saved.bestFirstTry ? "gold" : "wait"} />
+      ))}
+    </span>
+  );
+}
+
 export function ChildHome() {
   const navigate = useNavigate();
+  const jar = starJar();
   useEffect(() => {
     document.title = "Klasse 1";
   }, []);
@@ -265,61 +503,60 @@ export function ChildHome() {
         <GrownupIcon />
       </Link>
       <div className="play-column home-column">
-        <button
-          type="button"
-          className="pip-speak"
-          data-testid="home-speak"
-          aria-label="Hör zu"
-          onClick={() => speakGerman("Tippe auf A für Deutsch. Tippe auf die Punkte für Mathe.")}
-        >
-          <Pip mood="idle" size={176} />
-          <span className="pip-speak-badge">
-            <SpeakerIcon />
-          </span>
-        </button>
-        <div className="doors">
-          <div className="door-wrap">
-            <button
-              type="button"
-              className="door door-deutsch"
-              data-testid="door-anlaut"
-              aria-label="Deutsch. Erster Laut."
-              onClick={() => navigate("/play/anlaut")}
-            >
-              <Picture id="apfel" />
-              <span className="door-mark" aria-hidden>
-                A
-              </span>
-            </button>
-            <button
-              type="button"
-              className="mini-speaker"
-              aria-label="Hör zu: Deutsch, erster Laut"
-              onClick={() => speakGerman("Deutsch. Erster Laut.")}
-            >
+        <div className="home-top">
+          <button
+            type="button"
+            className="pip-speak"
+            data-testid="home-speak"
+            aria-label="Hör zu"
+            onClick={() => speakGerman("Tippe auf den Weg.")}
+          >
+            <Pip mood="idle" size={120} />
+            <span className="pip-speak-badge">
               <SpeakerIcon />
-            </button>
-          </div>
-          <div className="door-wrap">
-            <button
-              type="button"
-              className="door door-math"
-              data-testid="door-count"
-              aria-label="Mathe. Wie viele?"
-              onClick={() => navigate("/play/wie-viele")}
-            >
-              <TenFrames n={7} />
-            </button>
-            <button
-              type="button"
-              className="mini-speaker"
-              aria-label="Hör zu: Mathe, wie viele"
-              onClick={() => speakGerman("Mathe. Wie viele?")}
-            >
-              <SpeakerIcon />
-            </button>
-          </div>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="jar"
+            data-testid="star-jar"
+            aria-label={jarSpeech(jar)}
+            onClick={() => speakGerman(jarSpeech(jar))}
+          >
+            <span className="jar-body" aria-hidden>
+              {Array.from({ length: Math.min(jar, 8) }, (_, index) => (
+                <StarIcon key={index} kind="gold" />
+              ))}
+            </span>
+            <span className="jar-count">{jar}</span>
+          </button>
         </div>
+        <ol className="path" data-testid="picture-path">
+          {PATH_STOPS.map((stop) => (
+            <li key={stop.id}>
+              <div className="stop-row">
+                <button
+                  type="button"
+                  className="stop"
+                  data-testid={`path-${stop.id}`}
+                  aria-label={stop.speech}
+                  onClick={() => navigate(`/play/${stop.id}`)}
+                >
+                  <span className="stop-art">{stop.art}</span>
+                  <StopStars gameId={stop.id} />
+                </button>
+                <button
+                  type="button"
+                  className="mini-speaker"
+                  aria-label={stop.speech}
+                  onClick={() => speakGerman(stop.speech)}
+                >
+                  <SpeakerIcon />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );
@@ -351,6 +588,48 @@ export function CountGame() {
 function CountSession({ onAgain }: { onAgain: () => void }) {
   const [tasks] = useState(() => makeCountTasks(buildCountRounds()));
   return <GameSession gameId="wie-viele" tasks={tasks} onAgain={onAgain} />;
+}
+
+function ReplayGame({ gameId, make }: { gameId: string; make: () => Task[] }) {
+  const [nonce, setNonce] = useState(0);
+  return (
+    <PlayShell>
+      <ReplaySession key={nonce} gameId={gameId} make={make} onAgain={() => setNonce((value) => value + 1)} />
+    </PlayShell>
+  );
+}
+
+function ReplaySession({
+  gameId,
+  make,
+  onAgain,
+}: {
+  gameId: string;
+  make: () => Task[];
+  onAgain: () => void;
+}) {
+  const [tasks] = useState(make);
+  return <GameSession gameId={gameId} tasks={tasks} onAgain={onAgain} />;
+}
+
+export function SilbenGame() {
+  return <ReplayGame gameId="silben" make={() => makeSilbenTasks(buildSilbenRounds())} />;
+}
+
+export function ReadGame() {
+  return <ReplayGame gameId="lesen" make={() => makeReadTasks(buildReadRounds())} />;
+}
+
+export function HouseGame() {
+  return <ReplayGame gameId="zahlenhaus" make={() => makeHouseTasks(buildHouseRounds())} />;
+}
+
+export function SumGame() {
+  return <ReplayGame gameId="rechnen" make={() => makeSumTasks(buildSumRounds())} />;
+}
+
+export function FormGame() {
+  return <ReplayGame gameId="formen" make={() => makeFormTasks(buildFormRounds())} />;
 }
 
 export function NotFound() {

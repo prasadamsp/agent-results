@@ -45,6 +45,51 @@ export function speakGerman(text: string): () => void {
   };
 }
 
+function makeUtterance(text: string): SpeechSynthesisUtterance {
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "de-DE";
+  utter.rate = 0.88;
+  utter.pitch = 1.05;
+  const voice = pickGermanVoice();
+  if (voice) utter.voice = voice;
+  utter.onerror = () => {};
+  return utter;
+}
+
+/** Say a word as separate beats, such as "Ap" then "fel". */
+export function speakGermanParts(parts: readonly string[]): () => void {
+  if (typeof window === "undefined" || !window.speechSynthesis || parts.length === 0) return () => {};
+  const my = ++token;
+  window.speechSynthesis.cancel();
+  let step = -1;
+  let timer = 0;
+  const speakAt = (index: number) => {
+    if (my !== token || index !== step + 1) return;
+    step = index;
+    const part = parts[index];
+    if (!part) return;
+    const utter = makeUtterance(part);
+    const gap = window.setTimeout(() => {
+      if (my !== token || step !== index) return;
+      if (index + 1 < parts.length) speakAt(index + 1);
+    }, Math.max(520, part.length * 160));
+    utter.onend = () => {
+      window.clearTimeout(gap);
+      if (my !== token || step !== index) return;
+      timer = window.setTimeout(() => {
+        if (index + 1 < parts.length) speakAt(index + 1);
+      }, 220);
+    };
+    window.speechSynthesis.speak(utter);
+  };
+  timer = window.setTimeout(() => speakAt(0), 80);
+  return () => {
+    window.clearTimeout(timer);
+    if (token === my) token += 1;
+    window.speechSynthesis.cancel();
+  };
+}
+
 export function unlockAudio(): void {
   const Ctx = window.AudioContext;
   if (!Ctx) return;

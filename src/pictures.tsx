@@ -142,6 +142,72 @@ function Rose() {
   );
 }
 
+function Auto() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="30" y="78" width="140" height="36" rx="12" fill="#3a8fbf" />
+      <path d="M62 78l18-30h48l20 30" fill="#9fd4ea" />
+      <circle cx="64" cy="116" r="16" fill="#243028" />
+      <circle cx="140" cy="116" r="16" fill="#243028" />
+      <circle cx="64" cy="116" r="7" fill="#d7e4ea" />
+      <circle cx="140" cy="116" r="7" fill="#d7e4ea" />
+    </svg>
+  );
+}
+
+function Blume() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="94" y="78" width="12" height="62" rx="6" fill="#3d8f5f" />
+      <ellipse cx="70" cy="118" rx="22" ry="10" fill="#3d8f5f" transform="rotate(-30 70 118)" />
+      <circle cx="100" cy="62" r="16" fill="#f2c14e" />
+      <circle cx="100" cy="34" r="16" fill="#e57aa0" />
+      <circle cx="128" cy="54" r="16" fill="#e57aa0" />
+      <circle cx="118" cy="84" r="16" fill="#e57aa0" />
+      <circle cx="82" cy="84" r="16" fill="#e57aa0" />
+      <circle cx="72" cy="54" r="16" fill="#e57aa0" />
+      <circle cx="100" cy="62" r="12" fill="#f2c14e" />
+    </svg>
+  );
+}
+
+function Banane() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <path
+        d="M48 48c18 8 28 28 30 52 8 28 36 46 70 40-8 14-40 18-62 4-28-16-46-48-48-78 0-8 4-16 10-18z"
+        fill="#f2c14e"
+      />
+      <path d="M52 50c8-10 18-14 24-8" stroke="#5c4032" strokeWidth="6" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Tomate() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <circle cx="100" cy="92" r="48" fill="#e25b45" />
+      <path d="M100 44l10 22h-20z" fill="#3d8f5f" />
+      <path d="M78 58c8 8 14 10 22 8 8 2 14 0 22-8-6 4-12 4-22 2-8 4-16 4-22-2z" fill="#3d8f5f" />
+      <ellipse cx="82" cy="82" rx="10" ry="6" fill="#f6b2a6" opacity="0.7" />
+    </svg>
+  );
+}
+
+function Elefant() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="108" cy="96" rx="58" ry="40" fill="#8aa0a8" />
+      <circle cx="62" cy="78" r="28" fill="#8aa0a8" />
+      <ellipse cx="40" cy="84" rx="16" ry="22" fill="#7d939c" />
+      <path d="M48 96c-2 22 8 36 18 40" stroke="#6d828a" strokeWidth="12" fill="none" strokeLinecap="round" />
+      <circle cx="54" cy="74" r="4" fill="#243028" />
+      <rect x="78" y="118" width="12" height="22" rx="4" fill="#6d828a" />
+      <rect x="128" y="118" width="12" height="22" rx="4" fill="#6d828a" />
+    </svg>
+  );
+}
+
 function Sonne() {
   return (
     <svg viewBox="0 0 200 160" aria-hidden>
@@ -166,6 +232,11 @@ const pictures: Record<string, () => ReactElement> = {
   oma: Oma,
   rose: Rose,
   sonne: Sonne,
+  auto: Auto,
+  blume: Blume,
+  banane: Banane,
+  tomate: Tomate,
+  elefant: Elefant,
 };
 
 export function Picture({ id }: PictureProps) {
