@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import { SPEECH_CLIPS } from "./speech-manifest";
 
 const MUTE_KEY = "bopsi-music-muted";
@@ -12,6 +14,10 @@ let musicStep = 0;
 let voiceOpen = false;
 let chimeOpen = false;
 
+function nativeSpeech(): boolean {
+  return Capacitor.isNativePlatform();
+}
+
 function pickGermanVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices();
@@ -24,6 +30,10 @@ function pickGermanVoice(): SpeechSynthesisVoice | null {
 }
 
 export function primeVoices(): void {
+  if (nativeSpeech()) {
+    void TextToSpeech.getSupportedLanguages().catch(() => {});
+    return;
+  }
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   window.speechSynthesis.getVoices();
 }
@@ -48,7 +58,8 @@ function stopClip(): void {
 
 function stopSpeech(): void {
   stopClip();
-  if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+  if (nativeSpeech()) void TextToSpeech.stop().catch(() => {});
+  else if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
   setVoiceOpen(false);
 }
 
@@ -122,7 +133,33 @@ export function setMusicMuted(muted: boolean): void {
   if (!muted) startMusic();
 }
 
-function speakFallback(text: string): void {
+async function speakNative(text: string, my: number): Promise<void> {
+  if (my !== token) return;
+  try {
+    const { voices } = await TextToSpeech.getSupportedVoices();
+    if (my !== token) return;
+    const germanIndex = voices.findIndex((voice) => voice.lang.toLowerCase() === "de-de");
+    const fallbackIndex =
+      germanIndex >= 0 ? germanIndex : voices.findIndex((voice) => voice.lang.toLowerCase().startsWith("de"));
+    if (fallbackIndex < 0) {
+      setVoiceOpen(false);
+      return;
+    }
+    await TextToSpeech.speak({
+      text,
+      lang: "de-DE",
+      rate: 0.9,
+      pitch: 1.05,
+      volume: 1,
+      voice: fallbackIndex,
+      category: "ambient",
+    });
+  } catch {
+    // A missing German voice must not stop the game.
+  }
+}
+
+function speakWebFallback(text: string): void {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const voice = pickGermanVoice();
   if (!voice) {
@@ -137,6 +174,12 @@ function speakFallback(text: string): void {
   utter.onend = () => setVoiceOpen(false);
   utter.onerror = () => setVoiceOpen(false);
   window.speechSynthesis.speak(utter);
+}
+
+function speakFallback(text: string, my: number): Promise<void> {
+  if (nativeSpeech()) return speakNative(text, my);
+  speakWebFallback(text);
+  return Promise.resolve();
 }
 
 function playClip(text: string, my: number): Promise<boolean> {
@@ -168,8 +211,9 @@ async function speakLine(text: string, my: number): Promise<void> {
   setVoiceOpen(true);
   const played = await playClip(text, my);
   if (my !== token) return;
-  if (!played) speakFallback(text);
-  else setVoiceOpen(false);
+  if (!played) await speakFallback(text, my);
+  if (my !== token) return;
+  setVoiceOpen(false);
 }
 
 /** Speak German. Bundled neural clips play first. Returns a cancel function. */
@@ -204,8 +248,10 @@ export function speakGermanParts(parts: readonly string[]): () => void {
     const played = await playClip(part, my);
     if (my !== token) return;
     if (!played) {
-      speakFallback(part);
-      await new Promise((resolve) => window.setTimeout(resolve, Math.max(520, part.length * 160)));
+      await speakFallback(part, my);
+      if (!nativeSpeech()) {
+        await new Promise((resolve) => window.setTimeout(resolve, Math.max(520, part.length * 160)));
+      }
     } else {
       await new Promise((resolve) => window.setTimeout(resolve, 220));
     }

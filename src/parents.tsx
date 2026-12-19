@@ -8,6 +8,7 @@ import {
   topics,
   type SubjectId,
 } from "./data";
+import { APP_NAME } from "./app-identity";
 import { formatWhen, levelIsOpen, levelProgress } from "./progress";
 
 const LEVEL_NOTES: Record<string, string> = {
@@ -45,6 +46,7 @@ export function ParentLayout() {
             Home
           </NavLink>
           <NavLink to="/parents/about">About</NavLink>
+          <NavLink to="/parents/privacy">Privacy</NavLink>
         </nav>
       </header>
       <main className="parent-main">
@@ -82,7 +84,7 @@ function ProgressLine({ gameId }: { gameId: string }) {
 }
 
 export function ParentHome() {
-  useTitle("For parents · Bopsi");
+  useTitle(`For parents · ${APP_NAME}`);
   return (
     <>
       <p className="hello">For Adhira’s parents</p>
@@ -161,7 +163,7 @@ export function ParentHome() {
 export function TopicPage() {
   const { subject = "", topicId = "" } = useParams();
   const topic = topicById(subject, topicId);
-  useTitle(topic ? `${topic.title} · Bopsi` : "No card · Bopsi");
+  useTitle(topic ? `${topic.title} · ${APP_NAME}` : `No card · ${APP_NAME}`);
 
   if (!topic || (subject !== "deutsch" && subject !== "mathematik")) {
     return (
@@ -232,8 +234,39 @@ export function TopicPage() {
   );
 }
 
+export function PrivacyPage() {
+  useTitle(`Privacy policy · ${APP_NAME}`);
+  return (
+    <article className="about">
+      <h1>Privacy policy</h1>
+      <p>{APP_NAME}</p>
+      <p>This privacy policy is for the app {APP_NAME}.</p>
+      <p>
+        The app does not collect, store, or share personal data. It has no account, no ads, no analytics, and no
+        tracking. It does not ask for a child’s name. It does not use the camera, the microphone, location, contacts,
+        or the advertising ID.
+      </p>
+      <p>
+        Star progress stays on the device, in the app’s local storage. Uninstalling the app deletes that progress. The
+        developer cannot see it.
+      </p>
+      <p>
+        The app does not send data to the developer or to anyone else. It does not make network calls. Curriculum
+        source addresses are shown as text on the parent pages. The app does not open them.
+      </p>
+      <p>
+        German speech plays recordings bundled in the app. If a recording is missing, the app may use a German
+        text-to-speech voice on the device. The app does not record speech.
+      </p>
+      <p>
+        Questions about this policy can be sent to the developer email shown on the Google Play listing for {APP_NAME}.
+      </p>
+    </article>
+  );
+}
+
 export function AboutPage() {
-  useTitle("About · Bopsi");
+  useTitle(`About · ${APP_NAME}`);
   return (
     <article className="about">
       <h1>About these cards</h1>
@@ -253,16 +286,15 @@ export function AboutPage() {
       </p>
       <p>
         Bopsi speaks with bundled German recordings. If a line has no recording, the browser may use a German
-        <code>de-DE</code> voice. If neither is available, the pictures, letters, dots, and a soft chime still carry the
-        game.
+        <code>de-DE</code> voice, and the Android app may use a German text-to-speech voice. If neither is available, the
+        pictures, letters, dots, and a soft chime still carry the game.
       </p>
       <h2>Sources</h2>
       <ul className="source-list">
         {sources.map((source) => (
           <li key={source.href}>
-            <a href={source.href} target="_blank" rel="noreferrer">
-              {source.title}
-            </a>
+            <strong>{source.title}</strong>
+            <span>{source.href}</span>
             <span>{source.detail}</span>
           </li>
         ))}
