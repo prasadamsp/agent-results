@@ -24,7 +24,7 @@ import {
 } from "./data";
 import { AgainIcon, GrownupIcon, HouseIcon, SpeakerIcon, StarIcon } from "./icons";
 import { Picture, TenFrames } from "./pictures";
-import { Pip, type PipMood } from "./pip";
+import { Bopsi, type BopsiMood } from "./bopsi";
 import { progressFor, recordSession, starJar } from "./progress";
 import { NumberHouse, PlaceCard, ShapeTile, SumScene } from "./scenes";
 
@@ -289,7 +289,7 @@ function GameDone({
   useEffect(() => speakGerman("Geschafft! Toll gemacht."), []);
   return (
     <div className="done" data-testid="done">
-      <Pip mood="cheer" size={190} />
+      <Bopsi mood="cheer" size={190} />
       <StarRow stars={stars} />
       <p className="sr-only">
         {gold} von 5 Sternen beim ersten Versuch.
@@ -322,7 +322,7 @@ function GameSession({
   const [missed, setMissed] = useState(false);
   const [solved, setSolved] = useState(false);
   const [wrong, setWrong] = useState<string[]>([]);
-  const [mood, setMood] = useState<PipMood>("idle");
+  const [mood, setMood] = useState<BopsiMood>("idle");
   const [live, setLive] = useState("");
   const task = tasks[index];
   const alive = useRef(true);
@@ -398,7 +398,7 @@ function GameSession({
         >
           <SpeakerIcon />
         </button>
-        <Pip mood={mood} size={64} />
+        <Bopsi mood={mood} size={64} />
       </header>
       <div className="sr-only" aria-live="polite">
         {live}
@@ -451,7 +451,7 @@ function GameSession({
 
 function PlayShell({ children }: { children: ReactNode }) {
   useEffect(() => {
-    document.title = "Klasse 1";
+    document.title = "Bopsi";
   }, []);
   return (
     <div className="sky" lang="de">
@@ -495,7 +495,7 @@ export function ChildHome() {
   const navigate = useNavigate();
   const jar = starJar();
   useEffect(() => {
-    document.title = "Klasse 1";
+    document.title = "Bopsi";
   }, []);
   return (
     <div className="sky" lang="de">
@@ -503,15 +503,16 @@ export function ChildHome() {
         <GrownupIcon />
       </Link>
       <div className="play-column home-column">
+        <p className="app-name">Bopsi</p>
         <div className="home-top">
           <button
             type="button"
             className="pip-speak"
             data-testid="home-speak"
-            aria-label="Hör zu"
-            onClick={() => speakGerman("Tippe auf den Weg.")}
+            aria-label="Bopsi"
+            onClick={() => speakGerman("Hallo! Ich bin Bopsi. Tippe auf den Weg.")}
           >
-            <Pip mood="idle" size={120} />
+            <Bopsi mood="idle" size={120} />
             <span className="pip-speak-badge">
               <SpeakerIcon />
             </span>
@@ -531,6 +532,9 @@ export function ChildHome() {
             <span className="jar-count">{jar}</span>
           </button>
         </div>
+        <p className="area-now" data-testid="area-klasse-1">
+          Klasse 1
+        </p>
         <ol className="path" data-testid="picture-path">
           {PATH_STOPS.map((stop) => (
             <li key={stop.id}>
@@ -557,6 +561,23 @@ export function ChildHome() {
             </li>
           ))}
         </ol>
+        <div className="later-areas" data-testid="later-areas">
+          <p className="later-label">Später</p>
+          <div className="later-row">
+            {[2, 3, 4, 5].map((grade) => (
+              <button
+                key={grade}
+                type="button"
+                className="later-class"
+                data-testid={`area-klasse-${grade}`}
+                aria-label={`Klasse ${grade}, später`}
+                onClick={() => speakGerman(`Klasse ${grade} kommt später.`)}
+              >
+                Klasse {grade}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -634,12 +655,12 @@ export function FormGame() {
 
 export function NotFound() {
   useEffect(() => {
-    return speakGerman("Tippe auf Pip.");
+    return speakGerman("Tippe auf Bopsi.");
   }, []);
   return (
     <div className="sky" lang="de">
       <div className="play-column home-column">
-        <Pip mood="think" size={160} />
+        <Bopsi mood="think" size={160} />
         <div className="done-actions">
           <Link to="/" className="icon-btn big" aria-label="Nach Hause" data-testid="lost-home">
             <HouseIcon />

@@ -1,4 +1,4 @@
-package app.placeholder.hessen;
+package app.bopsi;
 
 import com.getcapacitor.BridgeActivity;
 

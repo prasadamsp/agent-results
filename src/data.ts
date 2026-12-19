@@ -305,7 +305,7 @@ export const topics: readonly Topic[] = [
     title: "First sound",
     german: "Anlaut · Lautprinzip der Schrift",
     area: "Jahre 1 und 2, Schrift",
-    what: "In years 1 and 2, written German is the centre of Deutsch. Children learn the Lautprinzip der Schrift: a letter of the Latin alphabet stands for a sound, and that sound has a place in the word. Pip says a word and shows a picture. Your child taps the letter of the first sound.",
+    what: "In years 1 and 2, written German is the centre of Deutsch. Children learn the Lautprinzip der Schrift: a letter of the Latin alphabet stands for a sound, and that sound has a place in the word. Bopsi says a word and shows a picture. Your child taps the letter of the first sound.",
     words: [
       {
         de: "Anlauttabelle",
@@ -340,7 +340,7 @@ export const topics: readonly Topic[] = [
     title: "Speaking beats",
     german: "Silben · Wortbausteine",
     area: "Jahre 1 und 2, Schrift",
-    what: "In years 1 and 2, children work with Laut, Buchstabe, Alphabet, Wortbausteine, Wörter, and Wortarten. A Silbe is a speaking beat. Pip says a word in beats. Your child taps how many, without seeing the number first.",
+    what: "In years 1 and 2, children work with Laut, Buchstabe, Alphabet, Wortbausteine, Wörter, and Wortarten. A Silbe is a speaking beat. Bopsi says a word in beats. Your child taps how many, without seeing the number first.",
     words: [
       {
         de: "Silben klatschen",
@@ -365,7 +365,7 @@ export const topics: readonly Topic[] = [
     title: "First words",
     german: "Sichtwortschatz · Lesen",
     area: "Jahre 1 und 2, Lesen",
-    what: "Kapitel 6.2 says technical reading comes first: a Sichtwortschatz, words recognized on sight, and noticing a short group of words. Understanding a whole text grows with that. This game shows a picture. Your child taps the written word, then a very short sentence. Pip does not say the target word until the tap is right.",
+    what: "Kapitel 6.2 says technical reading comes first: a Sichtwortschatz, words recognized on sight, and noticing a short group of words. Understanding a whole text grows with that. This game shows a picture. Your child taps the written word, then a very short sentence. Bopsi does not say the target word until the tap is right.",
     words: [
       {
         de: "Lies",
@@ -491,7 +491,7 @@ export const topics: readonly Topic[] = [
     title: "Shapes and place",
     german: "Kreis, Dreieck, Viereck · Raum und Form",
     area: "Raum und Form",
-    what: "Pip names a shape, or says where the ball is: oben, unten, or links. Every shape is the same colour, so the outline is the cue. Your child taps that picture.",
+    what: "Bopsi names a shape, or says where the ball is: oben, unten, or links. Every shape is the same colour, so the outline is the cue. Your child taps that picture.",
     words: [
       {
         de: "Male",

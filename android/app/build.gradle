@@ -7,12 +7,12 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    // Placeholder package. Keep in sync with src/app-identity.ts, then run cap sync.
-    // Do not register this id on Google Play. Package names there are permanent.
-    namespace = "app.placeholder.hessen"
+    // Keep in sync with src/app-identity.ts, then run cap sync.
+    // Do not register a different id on Google Play. Package names there are permanent.
+    namespace = "app.bopsi"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.placeholder.hessen"
+        applicationId "app.bopsi"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
