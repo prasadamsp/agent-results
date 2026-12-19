@@ -228,7 +228,10 @@ export function PrivacyPage() {
         The app does not send data to the developer or to anyone else. It does not make network calls. Curriculum
         source addresses are shown as text on the parent pages. The app does not open them.
       </p>
-      <p>German speech uses the text-to-speech voice already on the device. The app does not record speech.</p>
+      <p>
+        German speech plays recordings bundled in the app. If a recording is missing, the app may use a German
+        text-to-speech voice on the device. The app does not record speech.
+      </p>
       <p>
         Questions about this policy can be sent to the developer email shown on the Google Play listing for {APP_NAME}.
       </p>
@@ -256,9 +259,9 @@ export function AboutPage() {
         says so.
       </p>
       <p>
-        A German voice on the device lets Bopsi speak. In the browser the Web Speech API asks for <code>de-DE</code>.
-        On Android the app uses the device text-to-speech voice. If the device has no German voice, the pictures,
-        letters, dots, and a soft chime still carry the game.
+        Bopsi speaks with bundled German recordings. If a line has no recording, the browser may use a German
+        <code>de-DE</code> voice, and the Android app may use a German text-to-speech voice. If neither is available, the
+        pictures, letters, dots, and a soft chime still carry the game.
       </p>
       <h2>Sources</h2>
       <ul className="source-list">

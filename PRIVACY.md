@@ -10,6 +10,6 @@ Star progress stays on the device, in the app’s local storage. Uninstalling th
 
 The app does not send data to the developer or to anyone else. It does not make network calls. Curriculum source addresses are shown as text on the parent pages. The app does not open them.
 
-German speech uses the text-to-speech voice already on the device. The app does not record speech.
+German speech plays recordings bundled in the app. If a recording is missing, the app may use a German text-to-speech voice on the device. The app does not record speech.
 
 Questions about this policy can be sent to the developer email shown on the Google Play listing for Bopsi.

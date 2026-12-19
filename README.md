@@ -21,7 +21,9 @@ npm install
 npm run dev
 ```
 
-The speaking voice is the device’s German voice (`de-DE`). In the browser that is the Web Speech API. In the Android app it is the device text-to-speech engine. Pictures and chimes still work if that voice is missing.
+Spoken lines play bundled German clips from the Thorsten CC0 Piper voice. The clips live in `public/speech`. If a clip is missing, the browser uses a German Web Speech voice, and the Android app uses `@capacitor-community/text-to-speech` with a German voice. Pictures and chimes still work if speech cannot play.
+
+To regenerate the clips, download `de_DE-thorsten_cc0-medium.onnx` and its `.onnx.json` from Thorsten-Voice/Piper-Thorsten-CC0, install `piper-tts`, and run `python3 scripts/generate-speech.py`. The license is in `LICENSES/thorsten-piper-cc0.txt`.
 
 ## Android
 
