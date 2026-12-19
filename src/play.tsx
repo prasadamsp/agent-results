@@ -78,6 +78,7 @@ function makeAnlautTasks(rounds: AnlautRound[]): Task[] {
       id: choice.letter,
       correct: choice.letter === round.item.letter,
       aria: `${choice.letter}, ${choice.small}`,
+      hint: choice.letter,
       content: (
         <>
           <span className="big-glyph">{choice.letter}</span>

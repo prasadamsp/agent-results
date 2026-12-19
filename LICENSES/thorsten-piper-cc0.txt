@@ -1,0 +1,19 @@
+Bundled German speech clips
+===========================
+
+The spoken lines in public/speech were generated with the Piper voice
+Thorsten-Voice/Piper-Thorsten-CC0:
+
+  https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0
+
+Voice, recordings, and model: Thorsten Müller / Thorsten-Voice.
+The model is dedicated to the public domain under CC0 1.0 Universal.
+It was trained only on Thorsten Müller’s CC0 recordings. There is no
+Lessac checkpoint in its training history.
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+The generator used to make the clips, piper-tts, is not shipped in the app.
+Only the generated MP3 clips are bundled, so the games can speak offline.
+
+Attribution is not required. It is recorded here anyway.

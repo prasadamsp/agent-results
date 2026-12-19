@@ -226,8 +226,9 @@ export function AboutPage() {
         says so.
       </p>
       <p>
-        A German voice on the device lets Bopsi speak. The Web Speech API asks for <code>de-DE</code>. If the device has
-        no German voice, the pictures, letters, dots, and a soft chime still carry the game.
+        Bopsi speaks with bundled German recordings. If a line has no recording, the browser may use a German
+        <code>de-DE</code> voice. If neither is available, the pictures, letters, dots, and a soft chime still carry the
+        game.
       </p>
       <h2>Sources</h2>
       <ul className="source-list">

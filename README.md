@@ -19,6 +19,8 @@ npm install
 npm run dev
 ```
 
-The speaking voice is the device’s German voice (`de-DE` through the Web Speech API). Pictures and chimes still work if that voice is missing.
+Spoken lines play bundled German clips from the Thorsten CC0 Piper voice. The clips live in `public/speech`. Web Speech is only a fallback, and only when a German voice is present. Pictures and chimes still work if speech cannot play.
+
+To regenerate the clips, download `de_DE-thorsten_cc0-medium.onnx` and its `.onnx.json` from Thorsten-Voice/Piper-Thorsten-CC0, install `piper-tts`, and run `python3 scripts/generate-speech.py`. The license is in `LICENSES/thorsten-piper-cc0.txt`.
 
 Curriculum text follows the 2011 Kerncurricula for Deutsch and Mathematik (Primarstufe) from the Hessisches Kultusministerium, plus the matching Leitfäden where a card says so.

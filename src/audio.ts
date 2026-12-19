@@ -1,5 +1,8 @@
+import { SPEECH_CLIPS } from "./speech-manifest";
+
 let token = 0;
 let audioContext: AudioContext | null = null;
+let currentClip: HTMLAudioElement | null = null;
 
 function pickGermanVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !window.speechSynthesis) return null;
@@ -22,71 +25,111 @@ if (typeof window !== "undefined" && window.speechSynthesis) {
   primeVoices();
 }
 
-/** Speak German. Returns a cancel function for effect cleanup. */
+function clipUrl(text: string): string | null {
+  const file = SPEECH_CLIPS[text];
+  if (!file) return null;
+  return `${import.meta.env.BASE_URL}speech/${file}`;
+}
+
+function stopClip(): void {
+  if (!currentClip) return;
+  currentClip.pause();
+  currentClip.src = "";
+  currentClip = null;
+}
+
+function stopSpeech(): void {
+  stopClip();
+  if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function speakFallback(text: string): void {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  const voice = pickGermanVoice();
+  if (!voice) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "de-DE";
+  utter.rate = 0.9;
+  utter.pitch = 1.05;
+  utter.voice = voice;
+  utter.onerror = () => {};
+  window.speechSynthesis.speak(utter);
+}
+
+function playClip(text: string, my: number): Promise<boolean> {
+  const url = clipUrl(text);
+  if (!url || typeof window === "undefined") return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    currentClip = audio;
+    const finish = (played: boolean) => {
+      if (currentClip === audio) currentClip = null;
+      resolve(played);
+    };
+    audio.onended = () => finish(true);
+    audio.onerror = () => finish(false);
+    void audio.play().then(
+      () => {
+        if (my !== token) {
+          audio.pause();
+          finish(false);
+        }
+      },
+      () => finish(false),
+    );
+  });
+}
+
+async function speakLine(text: string, my: number): Promise<void> {
+  if (!text || my !== token) return;
+  const played = await playClip(text, my);
+  if (my !== token) return;
+  if (!played) speakFallback(text);
+}
+
+/** Speak German. Bundled neural clips play first. Returns a cancel function. */
 export function speakGerman(text: string): () => void {
-  if (typeof window === "undefined" || !window.speechSynthesis) return () => {};
+  if (typeof window === "undefined" || !text) return () => {};
   const my = ++token;
-  window.speechSynthesis.cancel();
+  stopSpeech();
   const timer = window.setTimeout(() => {
     if (my !== token) return;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "de-DE";
-    utter.rate = 0.9;
-    utter.pitch = 1.05;
-    const voice = pickGermanVoice();
-    if (voice) utter.voice = voice;
-    utter.onerror = () => {};
-    window.speechSynthesis.speak(utter);
-  }, 80);
+    void speakLine(text, my);
+  }, 40);
   return () => {
     window.clearTimeout(timer);
     if (token === my) token += 1;
-    window.speechSynthesis.cancel();
+    stopSpeech();
   };
-}
-
-function makeUtterance(text: string): SpeechSynthesisUtterance {
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "de-DE";
-  utter.rate = 0.88;
-  utter.pitch = 1.05;
-  const voice = pickGermanVoice();
-  if (voice) utter.voice = voice;
-  utter.onerror = () => {};
-  return utter;
 }
 
 /** Say a word as separate beats, such as "Ap" then "fel". */
 export function speakGermanParts(parts: readonly string[]): () => void {
-  if (typeof window === "undefined" || !window.speechSynthesis || parts.length === 0) return () => {};
+  if (typeof window === "undefined" || parts.length === 0) return () => {};
   const my = ++token;
-  window.speechSynthesis.cancel();
-  let step = -1;
-  let timer = 0;
-  const speakAt = (index: number) => {
-    if (my !== token || index !== step + 1) return;
-    step = index;
+  stopSpeech();
+  const speakAt = async (index: number) => {
+    if (my !== token) return;
     const part = parts[index];
     if (!part) return;
-    const utter = makeUtterance(part);
-    const gap = window.setTimeout(() => {
-      if (my !== token || step !== index) return;
-      if (index + 1 < parts.length) speakAt(index + 1);
-    }, Math.max(520, part.length * 160));
-    utter.onend = () => {
-      window.clearTimeout(gap);
-      if (my !== token || step !== index) return;
-      timer = window.setTimeout(() => {
-        if (index + 1 < parts.length) speakAt(index + 1);
-      }, 220);
-    };
-    window.speechSynthesis.speak(utter);
+    const played = await playClip(part, my);
+    if (my !== token) return;
+    if (!played) {
+      speakFallback(part);
+      await new Promise((resolve) => window.setTimeout(resolve, Math.max(520, part.length * 160)));
+    } else {
+      await new Promise((resolve) => window.setTimeout(resolve, 220));
+    }
+    if (my !== token) return;
+    if (index + 1 < parts.length) void speakAt(index + 1);
   };
-  timer = window.setTimeout(() => speakAt(0), 80);
+  const timer = window.setTimeout(() => {
+    void speakAt(0);
+  }, 40);
   return () => {
     window.clearTimeout(timer);
     if (token === my) token += 1;
-    window.speechSynthesis.cancel();
+    stopSpeech();
   };
 }
 
