@@ -68,10 +68,10 @@ export function ParentHome() {
       <p className="hello">For Adhira’s parents</p>
       <h1>Bopsi</h1>
       <p className="lede">
-        Bopsi is the frog. Your child can play along Bopsi’s picture path: first sounds, speaking beats, first words,
-        how many, a number house, plus and minus, then shapes. This page is the map for adults, in the same order.
-        Klasse 1 is the first area. Classes 2 to 5 will come later, and those games are not in the app yet. The games
-        are for any Hessen Klasse 1 family. Nothing is saved under a child’s name.
+        Bopsi is the frog. Your child follows a picture path: first sounds, speaking beats, first words, how many, a
+        number house, plus and minus, then shapes. The next stop opens after the one before it is finished. This page
+        is the map for adults, in the same order. Klasse 1 is the first area. Classes 2 to 5 come later. The games are
+        for any Hessen Klasse 1 family. Nothing is saved under a child’s name.
       </p>
       <section className="rule" aria-labelledby="areas-title">
         <h2 id="areas-title">Class areas</h2>
