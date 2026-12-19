@@ -62,16 +62,42 @@ function ProgressLine({ gameId }: { gameId: string }) {
 }
 
 export function ParentHome() {
-  useTitle("For parents · Klasse 1 Hessen");
+  useTitle("For parents · Bopsi");
   return (
     <>
       <p className="hello">For Adhira’s parents</p>
-      <h1>Klasse 1 in Hessen</h1>
+      <h1>Bopsi</h1>
       <p className="lede">
-        Your child can play along a picture path: first sounds, speaking beats, first words, how many, a number house,
-        plus and minus, then shapes. This page is the map for adults, in the same order. The games are for any Hessen
-        Klasse 1 family. Nothing is saved under a child’s name.
+        Bopsi is the frog. Your child can play along Bopsi’s picture path: first sounds, speaking beats, first words,
+        how many, a number house, plus and minus, then shapes. This page is the map for adults, in the same order.
+        Klasse 1 is the first area. Classes 2 to 5 will come later, and those games are not in the app yet. The games
+        are for any Hessen Klasse 1 family. Nothing is saved under a child’s name.
       </p>
+      <section className="rule" aria-labelledby="areas-title">
+        <h2 id="areas-title">Class areas</h2>
+        <ul className="area-list">
+          <li>
+            <strong>Klasse 1</strong>
+            <span>Open now. Seven picture-path games.</span>
+          </li>
+          <li>
+            <strong>Klasse 2</strong>
+            <span>Later. Not in the app yet.</span>
+          </li>
+          <li>
+            <strong>Klasse 3</strong>
+            <span>Later. Not in the app yet.</span>
+          </li>
+          <li>
+            <strong>Klasse 4</strong>
+            <span>Later. Not in the app yet.</span>
+          </li>
+          <li>
+            <strong>Klasse 5</strong>
+            <span>Later. Not in the app yet.</span>
+          </li>
+        </ul>
+      </section>
       <section className="rule" aria-labelledby="rule-title">
         <h2 id="rule-title">What to leave for the teacher</h2>
         <p>{homeworkRule}</p>
@@ -113,7 +139,7 @@ export function ParentHome() {
 export function TopicPage() {
   const { subject = "", topicId = "" } = useParams();
   const topic = topicById(subject, topicId);
-  useTitle(topic ? `${topic.title} · Klasse 1 Hessen` : "No card · Klasse 1 Hessen");
+  useTitle(topic ? `${topic.title} · Bopsi` : "No card · Bopsi");
 
   if (!topic || (subject !== "deutsch" && subject !== "mathematik")) {
     return (
@@ -181,14 +207,15 @@ export function TopicPage() {
 }
 
 export function AboutPage() {
-  useTitle("About · Klasse 1 Hessen");
+  useTitle("About · Bopsi");
   return (
     <article className="about">
       <h1>About these cards</h1>
       <p>
-        This is a parent and child companion for Klasse 1 Deutsch and Mathematik in Hessen. It is not a site of the
-        Hessisches Kultusministerium. The games are original. The path is first sounds, speaking beats, first words,
-        counting to 20, a number house, plus and minus, then shapes and place.
+        Bopsi is a parent and child companion for Hessen primary school. Klasse 1 Deutsch and Mathematik is the first
+        area. Classes 2 to 5 are not built yet. It is not a site of the Hessisches Kultusministerium. The games are
+        original. The path is first sounds, speaking beats, first words, counting to 20, a number house, plus and
+        minus, then shapes and place.
       </p>
       <h2>What the plans actually say</h2>
       <p>
@@ -199,7 +226,7 @@ export function AboutPage() {
         says so.
       </p>
       <p>
-        A German voice on the device lets Pip speak. The Web Speech API asks for <code>de-DE</code>. If the device has
+        A German voice on the device lets Bopsi speak. The Web Speech API asks for <code>de-DE</code>. If the device has
         no German voice, the pictures, letters, dots, and a soft chime still carry the game.
       </p>
       <h2>Sources</h2>

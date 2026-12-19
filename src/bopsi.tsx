@@ -1,6 +1,6 @@
-export type PipMood = "idle" | "happy" | "think" | "cheer";
+export type BopsiMood = "idle" | "happy" | "think" | "cheer";
 
-export function Pip({ mood, size = 150 }: { mood: PipMood; size?: number }) {
+export function Bopsi({ mood, size = 150 }: { mood: BopsiMood; size?: number }) {
   const smile = mood === "happy" || mood === "cheer";
   return (
     <svg className={`pip pip-${mood}`} width={size} height={size} viewBox="0 0 120 132" aria-hidden>

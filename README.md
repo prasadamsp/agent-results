@@ -1,6 +1,6 @@
-# Klasse 1 Hessen
+# Bopsi
 
-A small play app for Klasse 1 Deutsch and Mathematik in Hessen. The child plays. Parents get an English card for each game.
+A small play app for Hessen primary school. The frog is Bopsi. Klasse 1 Deutsch and Mathematik is the first area. Classes 2 to 5 are not built yet. The child plays. Parents get an English card for each game.
 
 The picture path on `/` opens seven games:
 
