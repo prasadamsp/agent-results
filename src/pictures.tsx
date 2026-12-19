@@ -219,6 +219,250 @@ function Sonne() {
   );
 }
 
+function Schaf() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="108" cy="96" rx="52" ry="34" fill="#f4f0e6" stroke="#243028" strokeWidth="4" />
+      <circle cx="62" cy="86" r="22" fill="#f4f0e6" stroke="#243028" strokeWidth="4" />
+      <circle cx="56" cy="82" r="3.5" fill="#243028" />
+      <rect x="86" y="122" width="10" height="18" rx="3" fill="#c4b8a4" />
+      <rect x="124" y="122" width="10" height="18" rx="3" fill="#c4b8a4" />
+    </svg>
+  );
+}
+
+function Schuh() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <path d="M48 78h54l18 22h46c10 0 16 8 16 16v8H48z" fill="#3a8fbf" />
+      <path d="M48 108h132" stroke="#243028" strokeWidth="4" />
+      <path d="M70 78c8-18 28-22 40-8" fill="none" stroke="#243028" strokeWidth="4" />
+    </svg>
+  );
+}
+
+function Stern() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <path d="M100 22 118 68 168 70 128 100 142 148 100 120 58 148 72 100 32 70 82 68Z" fill="#f0b429" stroke="#243028" strokeWidth="4" />
+    </svg>
+  );
+}
+
+function Stift() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="86" y="28" width="28" height="88" rx="6" fill="#f0b429" stroke="#243028" strokeWidth="4" />
+      <path d="M86 116h28l-14 24z" fill="#f4e2c4" stroke="#243028" strokeWidth="4" />
+      <rect x="86" y="28" width="28" height="16" fill="#e25b45" />
+    </svg>
+  );
+}
+
+function Spinne() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <circle cx="100" cy="84" r="22" fill="#243028" />
+      <circle cx="100" cy="58" r="14" fill="#243028" />
+      <g stroke="#243028" strokeWidth="5" strokeLinecap="round">
+        <path d="M82 74 48 52M82 88 44 88M84 100 52 124M118 74 152 52M118 88 156 88M116 100 148 124" />
+      </g>
+    </svg>
+  );
+}
+
+function Spiegel() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="100" cy="78" rx="42" ry="50" fill="#d7eef8" stroke="#243028" strokeWidth="5" />
+      <rect x="92" y="124" width="16" height="18" rx="3" fill="#8d4e2a" />
+    </svg>
+  );
+}
+
+function Schere() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <circle cx="70" cy="108" r="16" fill="none" stroke="#243028" strokeWidth="5" />
+      <circle cx="118" cy="108" r="16" fill="none" stroke="#243028" strokeWidth="5" />
+      <path d="M78 96 128 36M110 96 62 36" stroke="#8aa0a8" strokeWidth="8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Stuhl() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="62" y="36" width="16" height="70" rx="4" fill="#8d4e2a" />
+      <rect x="62" y="78" width="78" height="16" rx="4" fill="#c47a45" />
+      <rect x="70" y="94" width="12" height="36" fill="#8d4e2a" />
+      <rect x="120" y="94" width="12" height="36" fill="#8d4e2a" />
+    </svg>
+  );
+}
+
+function Pferd() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="108" cy="96" rx="50" ry="28" fill="#a56b3c" />
+      <path d="M70 86c-8-28 8-48 28-40 8 4 10 16 6 24" fill="#a56b3c" />
+      <circle cx="78" cy="62" r="3.5" fill="#243028" />
+      <rect x="78" y="116" width="10" height="22" fill="#8d4e2a" />
+      <rect x="128" y="116" width="10" height="22" fill="#8d4e2a" />
+    </svg>
+  );
+}
+
+function Chor() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <circle cx="64" cy="70" r="16" fill="#f2c14e" />
+      <circle cx="100" cy="62" r="18" fill="#e07a3d" />
+      <circle cx="138" cy="70" r="16" fill="#3a8fbf" />
+      <path d="M48 118c8-22 24-28 32-28s22 8 28 28M84 118c8-24 24-30 32-30s24 8 32 30" fill="#1f5c4d" />
+    </svg>
+  );
+}
+
+function Pflaume() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="100" cy="92" rx="40" ry="46" fill="#6b3d8a" />
+      <path d="M100 48c8-14 22-18 30-24" stroke="#5c4032" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <ellipse cx="128" cy="36" rx="16" ry="8" fill="#3d8f5f" transform="rotate(-20 128 36)" />
+    </svg>
+  );
+}
+
+function Erdbeere() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <path d="M100 40c36 8 52 40 40 72-10 26-70 26-80 0-12-32 4-64 40-72z" fill="#e25b45" />
+      <path d="M78 48c8-16 36-16 44 0" fill="#3d8f5f" />
+    </svg>
+  );
+}
+
+function Ananas() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="100" cy="96" rx="36" ry="46" fill="#f0b429" stroke="#243028" strokeWidth="4" />
+      <path d="M100 28l-16 28h32zM84 40l-18 22h20M116 40l18 22h-20" fill="#3d8f5f" />
+    </svg>
+  );
+}
+
+function Schokolade() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="52" y="40" width="96" height="84" rx="8" fill="#6b3d2a" />
+      <path d="M84 40v84M116 40v84M52 68h96M52 96h96" stroke="#8d5a3c" strokeWidth="4" />
+    </svg>
+  );
+}
+
+function Elefanten() {
+  return <Elefant />;
+}
+
+function Regenbogen() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <path d="M30 120a70 70 0 0 1 140 0" fill="none" stroke="#e25b45" strokeWidth="10" />
+      <path d="M44 120a56 56 0 0 1 112 0" fill="none" stroke="#f0b429" strokeWidth="10" />
+      <path d="M58 120a42 42 0 0 1 84 0" fill="none" stroke="#3a8fbf" strokeWidth="10" />
+    </svg>
+  );
+}
+
+function Waschbaer() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <circle cx="100" cy="86" r="40" fill="#8aa0a8" />
+      <ellipse cx="78" cy="82" rx="14" ry="10" fill="#243028" />
+      <ellipse cx="122" cy="82" rx="14" ry="10" fill="#243028" />
+      <circle cx="78" cy="82" r="4" fill="#fffdf8" />
+      <circle cx="122" cy="82" r="4" fill="#fffdf8" />
+      <ellipse cx="100" cy="104" rx="10" ry="7" fill="#f4f0e6" />
+    </svg>
+  );
+}
+
+function Lokomotive() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="36" y="58" width="88" height="52" rx="8" fill="#e25b45" />
+      <rect x="124" y="74" width="40" height="36" rx="6" fill="#3a8fbf" />
+      <circle cx="64" cy="118" r="14" fill="#243028" />
+      <circle cx="112" cy="118" r="14" fill="#243028" />
+      <rect x="52" y="36" width="16" height="24" fill="#243028" />
+    </svg>
+  );
+}
+
+function Marienkaefer() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="100" cy="90" rx="46" ry="36" fill="#e25b45" />
+      <path d="M100 54v72" stroke="#243028" strokeWidth="4" />
+      <circle cx="100" cy="58" r="14" fill="#243028" />
+      <circle cx="82" cy="82" r="6" fill="#243028" />
+      <circle cx="118" cy="98" r="6" fill="#243028" />
+    </svg>
+  );
+}
+
+function Feuerwehr() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="34" y="62" width="132" height="48" rx="8" fill="#e25b45" />
+      <rect x="46" y="72" width="36" height="22" rx="3" fill="#d7eef8" />
+      <circle cx="68" cy="118" r="12" fill="#243028" />
+      <circle cx="132" cy="118" r="12" fill="#243028" />
+    </svg>
+  );
+}
+
+function Schmetterling() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="68" cy="78" rx="32" ry="24" fill="#f0b429" />
+      <ellipse cx="132" cy="78" rx="32" ry="24" fill="#e07a3d" />
+      <ellipse cx="100" cy="86" rx="8" ry="28" fill="#243028" />
+    </svg>
+  );
+}
+
+function Waschmaschine() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="52" y="28" width="96" height="108" rx="10" fill="#d7eef8" stroke="#243028" strokeWidth="4" />
+      <circle cx="100" cy="90" r="28" fill="#fffdf8" stroke="#3a8fbf" strokeWidth="6" />
+    </svg>
+  );
+}
+
+function Hubschrauber() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <ellipse cx="100" cy="92" rx="48" ry="22" fill="#3a8fbf" />
+      <path d="M40 58h120" stroke="#243028" strokeWidth="6" strokeLinecap="round" />
+      <path d="M100 58v16" stroke="#243028" strokeWidth="5" />
+      <rect x="140" y="84" width="28" height="8" fill="#243028" />
+    </svg>
+  );
+}
+
+function Kindergarten() {
+  return (
+    <svg viewBox="0 0 200 160" aria-hidden>
+      <rect x="48" y="70" width="104" height="58" fill="#f4e2c4" stroke="#243028" strokeWidth="4" />
+      <path d="M40 70 100 28 160 70" fill="#e25b45" />
+      <rect x="88" y="92" width="24" height="36" fill="#8d4e2a" />
+    </svg>
+  );
+}
+
 const pictures: Record<string, () => ReactElement> = {
   apfel: Apfel,
   ball: Ball,
@@ -237,6 +481,30 @@ const pictures: Record<string, () => ReactElement> = {
   banane: Banane,
   tomate: Tomate,
   elefant: Elefant,
+  schaf: Schaf,
+  schuh: Schuh,
+  stern: Stern,
+  stift: Stift,
+  spinne: Spinne,
+  spiegel: Spiegel,
+  schere: Schere,
+  stuhl: Stuhl,
+  pferd: Pferd,
+  chor: Chor,
+  pflaume: Pflaume,
+  erdbeere: Erdbeere,
+  ananas: Ananas,
+  schokolade: Schokolade,
+  elefanten: Elefanten,
+  regenbogen: Regenbogen,
+  waschbaer: Waschbaer,
+  lokomotive: Lokomotive,
+  marienkaefer: Marienkaefer,
+  feuerwehr: Feuerwehr,
+  schmetterling: Schmetterling,
+  waschmaschine: Waschmaschine,
+  hubschrauber: Hubschrauber,
+  kindergarten: Kindergarten,
 };
 
 export function Picture({ id }: PictureProps) {

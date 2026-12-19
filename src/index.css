@@ -90,11 +90,11 @@ html, body, #root { max-width: 100%; }
   z-index: 1;
 }
 
-.home-column { justify-content: flex-start; gap: 4px; padding-bottom: 8px; }
+.home-column { justify-content: flex-start; gap: 2px; padding-bottom: 6px; }
 .app-name {
   margin: 0;
   text-align: center;
-  font-size: 1.55rem;
+  font-size: 1.4rem;
   font-weight: 600;
   line-height: 1;
 }
@@ -110,9 +110,9 @@ html, body, #root { max-width: 100%; }
   font-size: 0.95rem;
   color: #3d5348;
 }
-.later-areas { margin-top: 2px; }
+.later-areas { margin-top: 0; }
 .later-label {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   text-align: center;
   font-size: 0.95rem;
 }
@@ -123,7 +123,7 @@ html, body, #root { max-width: 100%; }
   gap: 6px;
 }
 .later-class {
-  min-height: 48px;
+  min-height: 44px;
   min-width: 0;
   flex: 1 1 0;
   padding: 0 6px;
@@ -137,8 +137,8 @@ html, body, #root { max-width: 100%; }
 }
 .home-top { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .jar {
-  width: 72px;
-  min-height: 78px;
+  width: 68px;
+  min-height: 70px;
   border: 4px solid var(--ink);
   border-radius: 18px 18px 26px 26px;
   background: var(--cream);
@@ -157,9 +157,9 @@ html, body, #root { max-width: 100%; }
 .path {
   list-style: none;
   margin: 0;
-  padding: 2px 0 4px;
+  padding: 0;
   display: grid;
-  gap: 5px;
+  gap: 4px;
   position: relative;
 }
 .path::before {
@@ -178,11 +178,11 @@ html, body, #root { max-width: 100%; }
 .stop-row { position: relative; }
 .stop {
   width: 100%;
-  min-height: 68px;
+  min-height: 62px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 58px 6px 10px;
+  gap: 6px;
+  padding: 4px 54px 4px 8px;
   border-radius: var(--radius);
   background: var(--cream);
   border: 3px solid var(--ink);
@@ -214,6 +214,62 @@ html, body, #root { max-width: 100%; }
 .stop-name { font-size: 1.05rem; font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .stop-stars { display: flex; gap: 1px; }
 .stop-stars .star { width: 14px; height: 14px; }
+.level-stars { display: flex; flex-direction: column; gap: 1px; }
+.level-star-row { display: flex; align-items: center; gap: 1px; }
+.level-star-row .star { width: 11px; height: 11px; }
+.level-star-row.is-locked { opacity: 0.45; }
+.level-tag {
+  width: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--deutsch);
+}
+.level-gate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+}
+.level-gate-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+}
+.level-gate-title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.level-picks {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 10px;
+}
+.level-pick {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  border: 3px solid var(--ink);
+  background: var(--cream);
+  box-shadow: var(--shadow);
+}
+.level-pick-name { font-size: 1.45rem; font-weight: 600; }
+.level-pick.is-locked {
+  background: #eef2ea;
+  color: #6d776f;
+  box-shadow: none;
+}
+.level-pick .stop-lock { position: static; margin: 0; }
+.choices-four { grid-template-columns: 1fr 1fr; }
 .stop-lock {
   width: 22px;
   height: 22px;
@@ -667,6 +723,7 @@ html, body, #root { max-width: 100%; }
 .german-term { margin: 0.1rem 0 0.45rem; color: #3e534b; font-size: 1.02rem; }
 .area { margin-top: 0; color: #4d5a53; }
 .progress-line { background: #f4efe6; border-radius: 12px; padding: 0.7rem 0.8rem; }
+.progress-line p { margin: 0.15rem 0; font-size: 1rem; }
 .button-link {
   display: inline-flex;
   align-items: center;
@@ -706,7 +763,9 @@ code { font-family: ui-monospace, monospace; font-size: 0.95em; }
   }
   .path::before { display: none; }
   .path-left .stop-row, .path-right .stop-row { padding: 0; }
-  .stop { min-height: 96px; padding: 10px 64px 10px 12px; }
+  .stop { min-height: 108px; padding: 10px 64px 10px 12px; }
+  .level-star-row .star { width: 14px; height: 14px; }
+  .level-pick { min-height: 88px; }
   .later-row { flex-wrap: wrap; gap: 8px; }
   .later-class { flex: 0 0 auto; min-width: 96px; padding: 0 14px; font-size: 1rem; }
   .stop-art .sticker svg { width: 68px; }
