@@ -9,6 +9,8 @@
   const zoneLabel = document.getElementById("zone-label");
   const starLabel = document.getElementById("star-label");
   const heightLabel = document.getElementById("height-label");
+  const goalLine = document.getElementById("goal-line");
+  const toastEl = document.getElementById("toast");
   const winScore = document.getElementById("win-score");
   const bestScore = document.getElementById("best-score");
   const startBtn = document.getElementById("start-btn");
@@ -19,14 +21,15 @@
   const restartBtn = document.getElementById("restart-btn");
 
   const GRAVITY = 1800;
-  const MOVE_SPEED = 280;
-  const JUMP_SPEED = 740;
-  const BOUNCE_SPEED = 860;
-  const COYOTE_TIME = 0.12;
+  const MOVE_SPEED = 290;
+  const JUMP_SPEED = 760;
+  const BOUNCE_SPEED = 880;
+  const COYOTE_TIME = 0.11;
   const JUMP_BUFFER = 0.14;
   const PLAYER_W = 40;
   const PLAYER_H = 54;
   const BEST_KEY = "space-climb-best";
+  const FALL_DROP = 70;
 
   const keys = {
     left: false,
@@ -42,7 +45,7 @@
   let platforms = [];
   let stars = [];
   let clouds = [];
-  let birds = [];
+  let hazards = [];
   let sparkles = [];
   let player = null;
   let collected = 0;
@@ -52,6 +55,15 @@
   let won = false;
   let audioCtx = null;
   let rng = mulberry32(1);
+  let lastSafe = { x: 0, y: 80 };
+  let standTop = 80;
+  let fallCount = 0;
+  let invuln = 0;
+  let toastTime = 0;
+  let wind = 0;
+  let windTimer = 4;
+  let gustLeft = 0;
+  let safeStand = true;
 
   function mulberry32(seed) {
     let t = seed >>> 0;
@@ -90,8 +102,21 @@
     return "Space";
   }
 
+  function goalText(zone) {
+    if (zone === "Ground") return "Climb to the clouds. The higher you go, the trickier it gets!";
+    if (zone === "Clouds") return "Clouds ahead. Some platforms move, and a fall costs a star.";
+    if (zone === "Sky") return "The Moon is close. Watch for birds, wind, and crumbling ledges.";
+    return "Space! Dodge the rocks and reach the Space Star.";
+  }
+
   function goalHeight() {
     return platforms.length ? platforms[platforms.length - 1].y : 0;
+  }
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    toastTime = 1.8;
   }
 
   function ensureAudio() {
@@ -130,6 +155,7 @@
       if (worldWidth > 0 && platforms.length) {
         const scale = view.w / worldWidth;
         if (player) player.x *= scale;
+        lastSafe.x *= scale;
         platforms.forEach((p) => {
           p.x *= scale;
           p.w *= scale;
@@ -141,8 +167,8 @@
         clouds.forEach((c) => {
           c.x *= scale;
         });
-        birds.forEach((b) => {
-          b.x *= scale;
+        hazards.forEach((h) => {
+          h.x *= scale;
         });
       }
       worldWidth = view.w;
@@ -176,6 +202,10 @@
       baseX: x,
       range: 0,
       phase: 0,
+      speed: 1.4,
+      crumble: 0,
+      gone: 0,
+      shake: 0,
       ...extra,
     });
   }
@@ -185,77 +215,195 @@
     platforms = [];
     stars = [];
     clouds = [];
-    birds = [];
+    hazards = [];
     sparkles = [];
 
-    const groundW = worldWidth;
-    addPlatform(0, 40, groundW, 40, "ground");
+    addPlatform(0, 40, worldWidth, 40, "ground");
 
+    const phone = worldWidth < 520;
     const zones = [
-      { until: 900, gapMin: 72, gapMax: 92, widthMin: 0.34, widthMax: 0.52, kinds: ["grass", "rock"] },
-      { until: 2200, gapMin: 76, gapMax: 96, widthMin: 0.32, widthMax: 0.48, kinds: ["cloud", "bounce"] },
-      { until: 3800, gapMin: 78, gapMax: 98, widthMin: 0.3, widthMax: 0.46, kinds: ["sky", "cloud", "move"] },
-      { until: 5300, gapMin: 80, gapMax: 100, widthMin: 0.32, widthMax: 0.48, kinds: ["space", "move", "bounce"] },
+      {
+        until: 900,
+        gapMin: 78,
+        gapMax: 96,
+        widthMin: 0.34,
+        widthMax: 0.46,
+        minW: 128,
+        phoneMinW: 118,
+        kinds: ["grass", "rock"],
+        moveChance: 0,
+        crumbleChance: 0,
+        gapChance: 0.12,
+        maxGapX: 28,
+        moveRange: 0,
+        moveSpeed: 1.1,
+      },
+      {
+        until: 2200,
+        gapMin: 88,
+        gapMax: 108,
+        widthMin: 0.24,
+        widthMax: 0.34,
+        minW: 104,
+        phoneMinW: 112,
+        kinds: ["cloud", "bounce", "move"],
+        moveChance: 0.36,
+        crumbleChance: 0.1,
+        gapChance: 0.28,
+        maxGapX: 46,
+        moveRange: phone ? 20 : 42,
+        moveSpeed: 1.45,
+      },
+      {
+        until: 3800,
+        gapMin: 96,
+        gapMax: 116,
+        widthMin: 0.18,
+        widthMax: 0.28,
+        minW: 88,
+        phoneMinW: 104,
+        kinds: ["sky", "move", "cloud"],
+        moveChance: 0.5,
+        crumbleChance: 0.32,
+        gapChance: 0.4,
+        maxGapX: 58,
+        moveRange: phone ? 22 : 50,
+        moveSpeed: 1.8,
+      },
+      {
+        until: 5300,
+        gapMin: 100,
+        gapMax: 118,
+        widthMin: 0.16,
+        widthMax: 0.26,
+        minW: 80,
+        phoneMinW: 98,
+        kinds: ["space", "move", "bounce"],
+        moveChance: 0.58,
+        crumbleChance: 0.24,
+        gapChance: 0.46,
+        maxGapX: 64,
+        moveRange: phone ? 24 : 56,
+        moveSpeed: 2.05,
+      },
     ];
 
     let top = 80;
-    let prev = { x: 0, w: worldWidth };
+    let prev = { x: 0, w: worldWidth, baseX: 0, range: 0, checkpoint: true, kind: "ground" };
     let zoneIndex = 0;
+    let lastCrumble = false;
 
-    const placeX = (prevPlat, w) => {
-      const maxShift = Math.min(worldWidth < 520 ? 72 : 120, worldWidth * 0.28);
-      let x = prevPlat.x + prevPlat.w / 2 - w / 2 + rand(-maxShift, maxShift);
-      const overlap = Math.min(40, w * 0.4, prevPlat.w * 0.4);
-      x = clamp(x, prevPlat.x - w + overlap, prevPlat.x + prevPlat.w - overlap);
-      return clamp(x, 12, worldWidth - w - 12);
+    const placeX = (prevPlat, w, zone, range) => {
+      const prevLeft = prevPlat.baseX;
+      const prevRight = prevPlat.baseX + prevPlat.w;
+      const edge = 10 + range;
+      const maxGap = phone ? Math.min(zone.maxGapX, 40) : zone.maxGapX;
+      const makeGap = !prevPlat.checkpoint && rng() < zone.gapChance;
+      let x;
+      if (prevPlat.checkpoint || prevPlat.kind === "bounce") {
+        x = prevPlat.baseX + prevPlat.w / 2 - w / 2 + rand(phone ? -16 : -28, phone ? 16 : 28);
+      } else if (makeGap) {
+        const gap = rand(phone ? 14 : 22, maxGap);
+        const side = rng() > 0.5 ? 1 : -1;
+        x = side > 0 ? prevRight + gap : prevLeft - w - gap;
+        if (x < edge || x + w > worldWidth - edge) {
+          x = side > 0 ? prevLeft - w - gap : prevRight + gap;
+        }
+      } else {
+        const overlap = Math.min(prevPlat.w, w) * (phone ? 0.34 : 0.22) + (prevPlat.range || 0);
+        const minX = prevLeft - w + overlap;
+        const maxX = prevRight - overlap;
+        x = minX <= maxX ? rand(minX, maxX) : prevLeft + prevPlat.w / 2 - w / 2;
+      }
+      x = clamp(x, edge, worldWidth - w - edge);
+      const reachLeft = prevLeft - (prevPlat.range || 0);
+      const reachRight = prevRight + (prevPlat.range || 0);
+      if (x > reachRight + maxGap) x = reachRight + maxGap;
+      if (x + w < reachLeft - maxGap) x = reachLeft - maxGap - w;
+      return clamp(x, edge, worldWidth - w - edge);
     };
 
     while (top < 5300) {
       const zone = zones[zoneIndex];
-      const gap = rand(zone.gapMin, zone.gapMax);
-      top += gap;
-      const w = clamp(worldWidth * rand(zone.widthMin, zone.widthMax), 110, worldWidth - 24);
-      const x = placeX(prev, w);
-      const kind = zone.kinds[Math.floor(rng() * zone.kinds.length)];
+      const rise = rand(zone.gapMin, zone.gapMax) - (phone ? 6 : 0);
+      top += rise;
+      const minW = phone ? zone.phoneMinW : zone.minW;
+      const w = clamp(worldWidth * rand(zone.widthMin, zone.widthMax), minW, worldWidth - 28);
+      let kind = zone.kinds[Math.floor(rng() * zone.kinds.length)];
+      if (rng() < zone.moveChance) kind = "move";
+      const crumbleChance = phone ? Math.max(zone.crumbleChance * 0.7, zone.crumbleChance ? 0.16 : 0) : zone.crumbleChance;
+      const crumble = !lastCrumble && kind !== "bounce" && kind !== "move" && rng() < crumbleChance;
+      lastCrumble = crumble;
+      if (crumble) kind = "crumble";
       const moving = kind === "move";
-      const h = kind === "cloud" || kind === "bounce" ? 24 : 20;
-      const range = moving ? Math.min(worldWidth < 520 ? 36 : 64, worldWidth * 0.12) : 0;
+      const h = kind === "cloud" || kind === "bounce" || kind === "crumble" ? 22 : 18;
+      const range = moving ? Math.min(zone.moveRange, worldWidth * (phone ? 0.07 : 0.12)) : 0;
+      const x = placeX(prev, w, zone, range);
       addPlatform(x, top - h, w, h, kind, {
-        vx: moving ? (rng() > 0.5 ? 70 : -70) : 0,
+        vx: moving ? (rng() > 0.5 ? 80 : -80) : 0,
         baseX: x,
         range,
         phase: rand(0, Math.PI * 2),
+        speed: phone ? zone.moveSpeed * 0.7 : zone.moveSpeed,
+        crumble: crumble ? 1 : 0,
       });
-      prev = { x, w };
+      prev = { x, w, baseX: x, range, checkpoint: false, kind };
 
-      if (rng() > 0.28) {
+      const hardStar = zoneIndex >= 1 && rng() > 0.4;
+      if (rng() > 0.18) {
+        const side = hardStar ? (rng() > 0.5 ? 1 : -1) * rand(phone ? 28 : 40, Math.min(phone ? 58 : 78, w * 0.65)) : 0;
         stars.push({
-          x: x + w / 2,
-          y: top + 38,
+          x: clamp(x + w / 2 + side, 18, worldWidth - 18),
+          y: top + (hardStar ? 58 : 38),
           taken: false,
           bob: rand(0, Math.PI * 2),
+          hard: hardStar,
         });
       }
 
       if (top > zone.until && zoneIndex < zones.length - 1) {
         zoneIndex += 1;
-        const restW = clamp(worldWidth * 0.62, 150, worldWidth - 20);
+        const restW = clamp(worldWidth * 0.62, 168, worldWidth - 20);
         top += 88;
-        addPlatform((worldWidth - restW) / 2, top - 22, restW, 22, "checkpoint");
-        prev = { x: (worldWidth - restW) / 2, w: restW };
+        const restX = (worldWidth - restW) / 2;
+        addPlatform(restX, top - 22, restW, 22, "checkpoint");
+        prev = { x: restX, w: restW, baseX: restX, range: 0, checkpoint: true, kind: "checkpoint" };
+        lastCrumble = false;
       }
     }
 
-    const goalW = clamp(worldWidth * 0.7, 170, worldWidth - 16);
-    top += 96;
-    addPlatform((worldWidth - goalW) / 2, top - 26, goalW, 26, "goal");
+    const goalW = clamp(worldWidth * 0.62, 160, worldWidth - 16);
+    top += 108;
+    addPlatform((worldWidth - goalW) / 2, top - 24, goalW, 24, "goal");
     stars.push({
       x: worldWidth / 2,
-      y: top + 52,
+      y: top + 54,
       taken: false,
       bob: 0,
       goal: true,
     });
+
+    const maxReachGap = phone ? 46 : 70;
+    for (let i = 1; i < platforms.length; i += 1) {
+      const lower = platforms[i - 1];
+      const upper = platforms[i];
+      const lowerLeft = lower.baseX - (lower.range || 0);
+      const lowerRight = lower.baseX + lower.w + (lower.range || 0);
+      let nextX = upper.baseX;
+      if (nextX > lowerRight + maxReachGap) nextX = lowerRight + maxReachGap;
+      if (nextX + upper.w < lowerLeft - maxReachGap) nextX = lowerLeft - maxReachGap - upper.w;
+      nextX = clamp(nextX, 10 + (upper.range || 0), worldWidth - upper.w - 10 - (upper.range || 0));
+      const shift = nextX - upper.baseX;
+      upper.x = nextX;
+      upper.baseX = nextX;
+      if (shift) {
+        stars.forEach((star) => {
+          if (!star.goal && star.y > upper.y && star.y < upper.y + upper.h + 80) {
+            star.x = clamp(star.x + shift, 18, worldWidth - 18);
+          }
+        });
+      }
+    }
 
     for (let i = 0; i < 18; i += 1) {
       clouds.push({
@@ -266,12 +414,27 @@
       });
     }
 
-    for (let i = 0; i < 6; i += 1) {
-      birds.push({
+    for (let i = 0; i < (phone ? 4 : 6); i += 1) {
+      hazards.push({
+        kind: "bird",
         x: rand(0, worldWidth),
-        y: rand(1400, 3400),
-        speed: rand(40, 80) * (rng() > 0.5 ? 1 : -1),
+        y: rand(2300, 3700),
+        vx: rand(phone ? 45 : 70, phone ? 80 : 120) * (rng() > 0.5 ? 1 : -1),
+        vy: 0,
+        r: 16,
         flap: rand(0, Math.PI * 2),
+      });
+    }
+
+    for (let i = 0; i < (phone ? 4 : 7); i += 1) {
+      hazards.push({
+        kind: "rock",
+        x: rand(0, worldWidth),
+        y: rand(4000, 5300),
+        vx: rand(phone ? 36 : 50, phone ? 72 : 110) * (rng() > 0.5 ? 1 : -1),
+        vy: rand(-18, 18),
+        r: rand(12, 18),
+        spin: rand(0, Math.PI * 2),
       });
     }
   }
@@ -287,6 +450,16 @@
     jumpQueued = 0;
     coyote = 0;
     won = false;
+    lastSafe = { x: worldWidth / 2, y: 80 };
+    standTop = 80;
+    safeStand = true;
+    fallCount = 0;
+    invuln = 0;
+    wind = 0;
+    windTimer = 3.5;
+    gustLeft = 0;
+    toastEl.hidden = true;
+    toastTime = 0;
     state = "playing";
     titleScreen.hidden = true;
     winScreen.hidden = true;
@@ -302,9 +475,12 @@
 
   function updateHud() {
     const height = player ? Math.max(0, Math.round(player.y)) : 0;
-    zoneLabel.textContent = zoneForHeight(height);
+    const zone = zoneForHeight(height);
+    zoneLabel.textContent = zone;
     starLabel.textContent = `Stars ${collected}`;
     heightLabel.textContent = `Height ${heightScore()} m`;
+    goalLine.textContent = gustLeft > 0 ? "Wind! Hold your line." : goalText(zone);
+    if (toastTime <= 0) toastEl.hidden = true;
   }
 
   function finishGame() {
@@ -335,17 +511,93 @@
     };
   }
 
-  function overlaps(a, b) {
-    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  function handleFall() {
+    if (invuln > 0 || state !== "playing") return;
+    fallCount += 1;
+    if (collected > 0) {
+      collected -= 1;
+      showToast("You fell! Lost a star. Back to the last rest.");
+    } else {
+      showToast("You fell! Back to the last rest.");
+    }
+    player.x = clamp(lastSafe.x - PLAYER_W / 2, 0, worldWidth - PLAYER_W);
+    player.y = lastSafe.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    standTop = lastSafe.y;
+    safeStand = true;
+    invuln = 1.1;
+    beep(180, 0.12, "sawtooth", 0.04);
   }
 
   function updatePlatforms(dt) {
     platforms.forEach((p) => {
-      if (!p.range) return;
-      p.phase += dt * 1.4;
+      if (p.gone > 0) {
+        p.gone -= dt;
+        if (p.gone <= 0) {
+          p.gone = 0;
+          p.crumbleTimer = 0;
+          p.shake = 0;
+        }
+      }
+      if (p.shake > 0) p.shake -= dt;
+      if (!p.range || p.gone > 0) return;
+      p.phase += dt * p.speed;
       p.x = p.baseX + Math.sin(p.phase) * p.range;
       p.x = clamp(p.x, 8, worldWidth - p.w - 8);
     });
+  }
+
+  function updateHazards(dt) {
+    hazards.forEach((h) => {
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      if (h.kind === "bird") h.flap += dt * 10;
+      else h.spin += dt * 3;
+      if (h.x > worldWidth + 40) h.x = -40;
+      if (h.x < -40) h.x = worldWidth + 40;
+    });
+
+    if (invuln > 0 || !player) return;
+    hazards.forEach((h) => {
+      const dx = player.x + PLAYER_W / 2 - h.x;
+      const dy = player.y + PLAYER_H / 2 - h.y;
+      if (dx * dx + dy * dy < (h.r + 18) * (h.r + 18)) {
+        if (safeStand && player.onGround) return;
+        player.x = clamp(player.x + (h.vx > 0 ? 16 : -16), 0, worldWidth - PLAYER_W);
+        if (!player.onGround) {
+          player.vx = h.vx > 0 ? 120 : -120;
+          player.vy = Math.min(player.vy, 80);
+        }
+        invuln = 0.9;
+        showToast(h.kind === "bird" ? "A bird bumped you!" : "A space rock bumped you!");
+        beep(140, 0.1, "square", 0.04);
+      }
+    });
+  }
+
+  function updateWind(dt) {
+    const zone = zoneForHeight(player.y);
+    if ((zone !== "Sky" && zone !== "Space") || (safeStand && player.onGround)) {
+      wind = 0;
+      gustLeft = 0;
+      return;
+    }
+    if (gustLeft > 0) {
+      gustLeft -= dt;
+      player.x += wind * dt;
+      player.x = clamp(player.x, 0, worldWidth - PLAYER_W);
+      if (gustLeft <= 0) wind = 0;
+      return;
+    }
+    windTimer -= dt;
+    if (windTimer <= 0) {
+      const phone = worldWidth < 520;
+      wind = (rng() > 0.5 ? 1 : -1) * (zone === "Space" ? (phone ? 52 : 90) : phone ? 42 : 70);
+      gustLeft = 1.15;
+      windTimer = rand(4.2, 6.4);
+    }
   }
 
   function updatePlayer(dt) {
@@ -363,22 +615,53 @@
     let landed = null;
 
     platforms.forEach((p) => {
+      if (p.gone > 0) return;
       const box = playerBox();
-      const plat = { x: p.x, y: p.y, w: p.w, h: p.h };
       const falling = player.vy <= 0;
       const feetPrev = player.y - player.vy * dt;
+      const center = box.x + box.w / 2;
       if (
         falling &&
-        box.x + box.w > plat.x + 4 &&
-        box.x < plat.x + plat.w - 4 &&
-        feetPrev >= plat.y + plat.h - 8 &&
-        box.y <= plat.y + plat.h
+        center > p.x + 4 &&
+        center < p.x + p.w - 4 &&
+        feetPrev >= p.y + p.h - 8 &&
+        box.y <= p.y + p.h
       ) {
-        player.y = plat.y + plat.h;
+        player.y = p.y + p.h;
         player.vy = 0;
         player.onGround = true;
         landed = p;
-        if (p.vx) player.x += Math.cos(p.phase) * p.range * 1.4 * dt;
+        if (p.range) player.x += Math.cos(p.phase) * p.range * p.speed * dt;
+      }
+    });
+
+    if (player.onGround && landed) {
+      const top = landed.y + landed.h;
+      if (top + 8 < standTop - FALL_DROP) {
+        handleFall();
+        return;
+      }
+      standTop = Math.max(standTop, top);
+      safeStand = landed.kind === "checkpoint" || landed.kind === "ground" || landed.kind === "goal";
+      if (safeStand) {
+        lastSafe = { x: landed.x + landed.w / 2, y: top };
+      }
+      if (landed.crumble && !landed.crumbleTimer) {
+        landed.crumbleTimer = 1.55;
+        landed.shake = 1.55;
+      }
+    }
+
+    platforms.forEach((p) => {
+      if (!p.crumbleTimer || p.gone > 0) return;
+      p.crumbleTimer -= dt;
+      if (p.crumbleTimer <= 0) {
+        p.gone = 2.2;
+        p.crumbleTimer = 0;
+        if (player.onGround && landed === p) {
+          player.onGround = false;
+          player.vy = -40;
+        }
       }
     });
 
@@ -390,6 +673,7 @@
       }
     } else {
       coyote = Math.max(0, coyote - dt);
+      safeStand = false;
     }
 
     jumpQueued = Math.max(0, jumpQueued - dt);
@@ -408,23 +692,26 @@
       beep(640, 0.08, "square", 0.035);
     }
 
-    if (player.y < cameraY - 40) {
-      const safe = [...platforms].reverse().find((p) => p.y + p.h < cameraY + view.h * 0.55 && p.y > cameraY - 80);
-      const fallback = safe || platforms[0];
-      player.x = clamp(fallback.x + fallback.w / 2 - PLAYER_W / 2, 0, worldWidth - PLAYER_W);
-      player.y = fallback.y + fallback.h + 2;
-      player.vy = 0;
-      player.onGround = true;
+    if (!player.onGround && player.y < standTop - FALL_DROP) {
+      handleFall();
+      return;
+    }
+    if (player.y < cameraY - 30) {
+      handleFall();
+      return;
     }
 
     player.squash = lerp(player.squash, 1, 1 - Math.pow(0.001, dt));
     maxHeight = Math.max(maxHeight, player.y);
+    if (invuln > 0) invuln -= dt;
+    if (toastTime > 0) toastTime -= dt;
 
     stars.forEach((star) => {
       if (star.taken) return;
       const dx = player.x + PLAYER_W / 2 - star.x;
       const dy = player.y + PLAYER_H / 2 - star.y;
-      if (dx * dx + dy * dy < 34 * 34) {
+      const reach = star.hard ? 30 : 34;
+      if (dx * dx + dy * dy < reach * reach) {
         star.taken = true;
         collected += 1;
         beep(760, 0.08, "triangle", 0.05);
@@ -462,12 +749,6 @@
     clouds.forEach((c) => {
       c.x += c.speed * dt;
       if (c.x > worldWidth + 80) c.x = -80;
-    });
-    birds.forEach((b) => {
-      b.x += b.speed * dt;
-      b.flap += dt * 10;
-      if (b.x > worldWidth + 40) b.x = -40;
-      if (b.x < -40) b.x = worldWidth + 40;
     });
     sparkles = sparkles.filter((s) => {
       s.life -= dt;
@@ -553,8 +834,24 @@
     drawSun(height);
     drawMoon(height);
     drawEarth(height);
-
+    if (gustLeft > 0) drawWind();
     if (height < 980) drawGroundLand(height);
+  }
+
+  function drawWind() {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    const dir = wind >= 0 ? 1 : -1;
+    for (let i = 0; i < 7; i += 1) {
+      const y = 90 + i * 70;
+      const x = ((performance.now() / 4) * dir + i * 80) % (view.w + 80);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 36 * dir, y + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawGroundLand(height) {
@@ -566,10 +863,6 @@
   }
 
   function drawSun(height) {
-    const appear = clamp((height - 400) / 900, 0, 1);
-    if (appear <= 0 && height < 200) {
-      // Sun is visible from the ground as a bright climb landmark.
-    }
     const x = view.w * 0.82;
     const y = lerp(view.h * 0.16, view.h * 0.18, clamp(height / 5000, 0, 1));
     const radius = lerp(28, 46, clamp(height / 5000, 0, 1));
@@ -658,18 +951,30 @@
   }
 
   function drawPlatform(p) {
-    const x = p.x;
+    if (p.gone > 0) return;
+    const shake = p.shake > 0 ? Math.sin(performance.now() / 30) * 3 : 0;
+    const x = p.x + shake;
     const y = worldToScreenY(p.y + p.h);
     const h = p.h;
     if (y > view.h + 40 || y + h < -40) return;
 
-    if (p.kind === "cloud" || p.kind === "bounce") {
-      ctx.fillStyle = p.kind === "bounce" ? "#ffe08a" : "#ffffff";
+    if (p.kind === "cloud" || p.kind === "bounce" || p.kind === "crumble") {
+      ctx.fillStyle = p.kind === "bounce" ? "#ffe08a" : p.kind === "crumble" ? "#f3d2b3" : "#ffffff";
       roundRect(x, y, p.w, h + 8, 14);
       ctx.fill();
-      ctx.fillStyle = p.kind === "bounce" ? "#ffbf3c" : "#d7ecff";
-      roundRect(x + 8, y + h, p.w - 16, 6, 4);
+      ctx.fillStyle = p.kind === "bounce" ? "#ffbf3c" : p.kind === "crumble" ? "#c9844a" : "#d7ecff";
+      roundRect(x + 8, y + h, Math.max(8, p.w - 16), 6, 4);
       ctx.fill();
+      if (p.kind === "crumble" || p.crumble) {
+        ctx.strokeStyle = "#8a5a32";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + p.w * 0.3, y + 4);
+        ctx.lineTo(x + p.w * 0.42, y + h);
+        ctx.moveTo(x + p.w * 0.62, y + 3);
+        ctx.lineTo(x + p.w * 0.55, y + h - 2);
+        ctx.stroke();
+      }
       return;
     }
 
@@ -680,6 +985,7 @@
       sky: ["#d7e9ff", "#8fb7e8"],
       space: ["#c9b6ff", "#7d6ad6"],
       move: ["#ffd28a", "#f0a202"],
+      crumble: ["#f3d2b3", "#c9844a"],
       checkpoint: ["#9af0c7", "#3ecf8e"],
       goal: ["#ffe066", "#f4b400"],
     };
@@ -691,17 +997,26 @@
     roundRect(x, y, p.w, h, 8);
     ctx.fill();
 
+    if (p.crumble) {
+      ctx.strokeStyle = "#7c4a24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + p.w * 0.28, y + 3);
+      ctx.lineTo(x + p.w * 0.4, y + h);
+      ctx.stroke();
+    }
+
     if (p.kind === "goal") {
       ctx.fillStyle = "#16324f";
       ctx.font = "bold 14px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("SPACE", x + p.w / 2, y + 16);
+      ctx.fillText("SPACE", x + p.w / 2, y + 15);
     }
     if (p.kind === "checkpoint") {
       ctx.fillStyle = "#16324f";
       ctx.font = "bold 12px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("REST", x + p.w / 2, y + 14);
+      ctx.fillText("REST", x + p.w / 2, y + 15);
     }
   }
 
@@ -725,10 +1040,10 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(performance.now() / 900);
-    ctx.fillStyle = star.goal ? "#ffe066" : "#ffd84d";
+    ctx.fillStyle = star.goal ? "#ffe066" : star.hard ? "#ffb703" : "#ffd84d";
     ctx.beginPath();
     const spikes = star.goal ? 6 : 5;
-    const outer = star.goal ? 22 : 12;
+    const outer = star.goal ? 22 : star.hard ? 13 : 12;
     const inner = star.goal ? 10 : 5;
     for (let i = 0; i < spikes * 2; i += 1) {
       const r = i % 2 === 0 ? outer : inner;
@@ -748,6 +1063,7 @@
     const x = player.x + PLAYER_W / 2;
     const y = worldToScreenY(player.y);
     ctx.save();
+    if (invuln > 0 && Math.floor(invuln * 12) % 2 === 0) ctx.globalAlpha = 0.45;
     ctx.translate(x, y);
     ctx.scale(player.facing * (PLAYER_W / 34), player.squash * (PLAYER_H / 46));
     ctx.translate(0, -46);
@@ -782,18 +1098,43 @@
     ctx.restore();
   }
 
-  function drawBird(b) {
-    const y = worldToScreenY(b.y);
-    if (y < -20 || y > view.h + 20) return;
+  function drawHazard(h) {
+    const y = worldToScreenY(h.y);
+    if (y < -30 || y > view.h + 30) return;
     ctx.save();
-    ctx.translate(b.x, y);
-    ctx.scale(b.speed > 0 ? 1 : -1, 1);
-    ctx.strokeStyle = "#16324f";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-10, Math.sin(b.flap) * 4);
-    ctx.quadraticCurveTo(0, -8, 10, Math.sin(b.flap) * 4);
-    ctx.stroke();
+    ctx.translate(h.x, y);
+    if (h.kind === "bird") {
+      ctx.scale(h.vx > 0 ? 1 : -1, 1);
+      ctx.fillStyle = "#fff7ed";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#16324f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, Math.sin(h.flap) * 5);
+      ctx.quadraticCurveTo(0, -10, 12, Math.sin(h.flap) * 5);
+      ctx.stroke();
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(18, 2);
+      ctx.lineTo(10, 4);
+      ctx.fill();
+    } else {
+      ctx.rotate(h.spin);
+      ctx.fillStyle = "#9ca3af";
+      ctx.beginPath();
+      ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#6b7280";
+      ctx.beginPath();
+      ctx.arc(-3, -2, h.r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -809,7 +1150,7 @@
 
     platforms.forEach(drawPlatform);
     stars.forEach(drawStar);
-    birds.forEach(drawBird);
+    hazards.forEach(drawHazard);
 
     sparkles.forEach((s) => {
       ctx.globalAlpha = clamp(s.life / 0.45, 0, 1);
@@ -821,10 +1162,6 @@
     });
 
     drawPlayer();
-
-    if (state === "title") {
-      platforms.slice(0, 1).forEach(drawPlatform);
-    }
   }
 
   function frame(time) {
@@ -833,12 +1170,17 @@
 
     if (state === "playing" && player) {
       updatePlatforms(dt);
+      updateWind(dt);
       updatePlayer(dt);
+      if (state === "playing" && player) updateHazards(dt);
       updateCamera(dt);
       updateDecor(dt);
       updateHud();
     } else {
       updateDecor(dt);
+      hazards.forEach((h) => {
+        h.x += h.vx * dt;
+      });
     }
 
     draw();
@@ -935,11 +1277,24 @@
         score: totalScore(),
         x: player ? player.x : 0,
         y: player ? player.y : 0,
+        onGround: player ? player.onGround : false,
+        vy: player ? player.vy : 0,
+        standTop,
         cameraY,
         won,
+        falls: fallCount,
         goal: goalHeight(),
-        platforms: platforms.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind })),
-        starsLeft: stars.filter((s) => !s.taken).map((s) => ({ x: s.x, y: s.y, goal: !!s.goal })),
+        platforms: platforms.map((p) => ({
+          x: p.x,
+          y: p.y,
+          w: p.w,
+          h: p.h,
+          kind: p.kind,
+          gone: p.gone > 0,
+          crumble: !!p.crumble,
+        })),
+        starsLeft: stars.filter((s) => !s.taken).map((s) => ({ x: s.x, y: s.y, goal: !!s.goal, hard: !!s.hard })),
+        hazards: hazards.map((h) => ({ x: h.x, y: h.y, kind: h.kind, r: h.r })),
       };
     },
   };

@@ -17,6 +17,6 @@ Then visit `http://127.0.0.1:8000`.
 - Computer: Left / Right arrows or A / D to move. Space, W, or Up to jump. R to restart.
 - Phone: use the on-screen Left, Jump, Right, and Restart buttons.
 
-Collect stars for score. Reach the Space Star at the top to win. Restart anytime.
+Collect stars for score. The climb gets harder higher up: platforms get narrower, some move or crumble, birds fly through the sky, and space rocks drift past. Falling costs a star and drops you back to the last rest platform. Reach the Space Star at the top to win. Restart anytime.
 
 No login, password, or server is required.
