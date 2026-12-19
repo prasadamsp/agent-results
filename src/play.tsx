@@ -12,6 +12,9 @@ import {
   buildSumRounds,
   jarSpeech,
   numberWord,
+  placesFor,
+  shapesFor,
+  silbenChoices,
   type AnlautRound,
   type CountRound,
   type FormRound,
@@ -25,7 +28,16 @@ import {
 import { AgainIcon, GrownupIcon, HouseIcon, LockIcon, MusicIcon, SpeakerIcon, StarIcon } from "./icons";
 import { Picture, TenFrames } from "./pictures";
 import { Bopsi, type BopsiMood } from "./bopsi";
-import { progressFor, recordSession, starJar, stopIsOpen } from "./progress";
+import {
+  LEVELS,
+  levelIsOpen,
+  levelProgress,
+  progressFor,
+  recordSession,
+  starJar,
+  stopIsOpen,
+  type LevelId,
+} from "./progress";
 import { NumberHouse, PlaceCard, ShapeTile, SumScene } from "./scenes";
 
 type StarKind = "wait" | "gold" | "soft";
@@ -109,27 +121,31 @@ const SHAPE_SPEECH: Record<ShapeKind, string> = {
   kreis: "Tippe den Kreis.",
   dreieck: "Tippe das Dreieck.",
   viereck: "Tippe das Viereck.",
+  rechteck: "Tippe das Rechteck.",
 };
 
 const PLACE_SPEECH: Record<PlaceKind, string> = {
   oben: "Der Ball ist oben.",
   unten: "Der Ball ist unten.",
   links: "Der Ball ist links.",
+  rechts: "Der Ball ist rechts.",
 };
 
 const SHAPE_NAME: Record<ShapeKind, string> = {
   kreis: "Kreis",
   dreieck: "Dreieck",
   viereck: "Viereck",
+  rechteck: "Rechteck",
 };
 
 const PLACE_NAME: Record<PlaceKind, string> = {
   oben: "Oben",
   unten: "Unten",
   links: "Links",
+  rechts: "Rechts",
 };
 
-function makeSilbenTasks(rounds: SilbeItem[]): Task[] {
+function makeSilbenTasks(rounds: SilbeItem[], counts: number[]): Task[] {
   return rounds.map((round, index) => ({
     id: round.id,
     prompt: index === 0 ? "Hör zu. Wie viele Silben?" : "Wie viele?",
@@ -140,7 +156,7 @@ function makeSilbenTasks(rounds: SilbeItem[]): Task[] {
     retryParts: [...round.parts],
     scene: <Picture id={round.id} />,
     payoff: <p className="payoff">{round.parts.join(" · ")}</p>,
-    choices: [1, 2, 3].map((value) => ({
+    choices: counts.map((value) => ({
       id: String(value),
       correct: value === round.count,
       aria: numberWord(value),
@@ -234,10 +250,10 @@ function makeSumTasks(rounds: SumRound[]): Task[] {
   });
 }
 
-function makeFormTasks(rounds: FormRound[]): Task[] {
+function makeFormTasks(rounds: FormRound[], level: LevelId): Task[] {
   return rounds.map((round, index) => {
     if (round.kind === "shape") {
-      const shapes: ShapeKind[] = ["kreis", "dreieck", "viereck"];
+      const shapes = shapesFor(level);
       return {
         id: `shape-${round.shape}-${index}`,
         prompt: SHAPE_SPEECH[round.shape],
@@ -252,7 +268,7 @@ function makeFormTasks(rounds: FormRound[]): Task[] {
         })),
       };
     }
-    const places: PlaceKind[] = ["oben", "unten", "links"];
+    const places = placesFor(level);
     return {
       id: `place-${round.place}-${index}`,
       prompt: PLACE_SPEECH[round.place],
@@ -334,10 +350,12 @@ function GameDone({
 
 function GameSession({
   gameId,
+  level,
   tasks,
   onAgain,
 }: {
   gameId: string;
+  level: LevelId;
   tasks: Task[];
   onAgain: () => void;
 }) {
@@ -379,7 +397,7 @@ function GameSession({
       sayTask(task, "praise");
       const gold = next.filter((star) => star === "gold").length;
       const finished = index + 1 >= tasks.length;
-      if (finished) recordSession(gameId, gold);
+      if (finished) recordSession(gameId, gold, level);
       window.setTimeout(() => {
         if (!alive.current) return;
         if (finished) {
@@ -435,7 +453,11 @@ function GameSession({
           {solved && task.solvedScene ? task.solvedScene : task.scene}
         </div>
         {solved && task.payoff ? task.payoff : <div className="payoff payoff-spacer" aria-hidden />}
-        <div className={task.layout === "stack" ? "choices choices-stack" : "choices"}>
+        <div
+          className={
+            task.layout === "stack" ? "choices choices-stack" : task.choices.length > 3 ? "choices choices-four" : "choices"
+          }
+        >
           {task.choices.map((choice) => {
             const isNo = wrong.includes(choice.id);
             const isYes = solved && choice.correct;
@@ -510,15 +532,87 @@ const PATH_STOPS: { id: string; name: string; speech: string; art: ReactNode }[]
 const PATH_IDS = PATH_STOPS.map((stop) => stop.id);
 
 function StopStars({ gameId }: { gameId: string }) {
-  const saved = progressFor(gameId);
-  const filled = saved?.bestFirstTry ?? 0;
   return (
-    <span className="stop-stars" aria-hidden>
-      {Array.from({ length: 5 }, (_, index) => (
-        <StarIcon key={index} kind={index < filled ? "gold" : "wait"} />
-      ))}
+    <span className="level-stars" aria-hidden>
+      {LEVELS.map((level) => {
+        const filled = levelProgress(gameId, level.id)?.bestFirstTry ?? 0;
+        const open = levelIsOpen(gameId, level.id);
+        return (
+          <span key={level.id} className={`level-star-row${open ? "" : " is-locked"}`}>
+            <span className="level-tag">{level.name.charAt(0)}</span>
+            {Array.from({ length: 5 }, (_, index) => (
+              <StarIcon key={index} kind={index < filled ? "gold" : "wait"} />
+            ))}
+          </span>
+        );
+      })}
     </span>
   );
+}
+
+function LevelGate({
+  gameId,
+  title,
+  onPick,
+}: {
+  gameId: string;
+  title: string;
+  onPick: (level: LevelId) => void;
+}) {
+  useEffect(() => {
+    document.title = "Bopsi";
+  }, []);
+  return (
+    <div className="level-gate" data-testid="level-gate">
+      <div className="level-gate-bar">
+        <Link to="/" className="icon-btn" aria-label="Nach Hause" data-testid="home">
+          <HouseIcon />
+        </Link>
+        <p className="level-gate-title">{title}</p>
+        <MusicButton />
+      </div>
+      <Bopsi mood="idle" size={110} />
+      <div className="level-picks">
+        {LEVELS.map((level) => {
+          const open = levelIsOpen(gameId, level.id);
+          const filled = levelProgress(gameId, level.id)?.bestFirstTry ?? 0;
+          return (
+            <button
+              key={level.id}
+              type="button"
+              className={`level-pick${open ? "" : " is-locked"}`}
+              data-testid={`level-${level.id}`}
+              aria-disabled={!open}
+              onClick={() => {
+                speakGerman(level.speech);
+                if (open) onPick(level.id);
+              }}
+            >
+              <span className="level-pick-name">{level.name}</span>
+              <span className="stop-stars">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <StarIcon key={index} kind={index < filled ? "gold" : "wait"} />
+                ))}
+              </span>
+              {open ? null : (
+                <span className="stop-lock" aria-hidden>
+                  <LockIcon />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function useLevel(gameId: string): [LevelId | null, (level: LevelId | null) => void] {
+  const [level, setLevel] = useState<LevelId | null>(null);
+  useEffect(() => {
+    setLevel(null);
+  }, [gameId]);
+  return [level, setLevel];
 }
 
 export function ChildHome() {
@@ -547,7 +641,7 @@ export function ChildHome() {
             aria-label="Bopsi"
             onClick={() => speakGerman("Hallo! Ich bin Bopsi. Tippe auf den Weg.")}
           >
-            <Bopsi mood="idle" size={84} />
+            <Bopsi mood="idle" size={72} />
             <span className="pip-speak-badge">
               <SpeakerIcon />
             </span>
@@ -641,74 +735,81 @@ export function ChildHome() {
   );
 }
 
-export function AnlautGame() {
-  const [nonce, setNonce] = useState(0);
-  return (
-    <PlayShell>
-      <AnlautSession key={nonce} onAgain={() => setNonce((value) => value + 1)} />
-    </PlayShell>
-  );
-}
-
-function AnlautSession({ onAgain }: { onAgain: () => void }) {
-  const [tasks] = useState(() => makeAnlautTasks(buildAnlautRounds()));
-  return <GameSession gameId="anlaut" tasks={tasks} onAgain={onAgain} />;
-}
-
-export function CountGame() {
-  const [nonce, setNonce] = useState(0);
-  return (
-    <PlayShell>
-      <CountSession key={nonce} onAgain={() => setNonce((value) => value + 1)} />
-    </PlayShell>
-  );
-}
-
-function CountSession({ onAgain }: { onAgain: () => void }) {
-  const [tasks] = useState(() => makeCountTasks(buildCountRounds()));
-  return <GameSession gameId="wie-viele" tasks={tasks} onAgain={onAgain} />;
-}
-
-function ReplayGame({ gameId, make }: { gameId: string; make: () => Task[] }) {
-  const [nonce, setNonce] = useState(0);
-  return (
-    <PlayShell>
-      <ReplaySession key={nonce} gameId={gameId} make={make} onAgain={() => setNonce((value) => value + 1)} />
-    </PlayShell>
-  );
-}
-
-function ReplaySession({
+function LevelGame({
   gameId,
+  title,
+  make,
+}: {
+  gameId: string;
+  title: string;
+  make: (level: LevelId) => Task[];
+}) {
+  const [level, setLevel] = useLevel(gameId);
+  const [nonce, setNonce] = useState(0);
+  return (
+    <PlayShell>
+      {level ? (
+        <LevelSession
+          key={`${level}-${nonce}`}
+          gameId={gameId}
+          level={level}
+          make={make}
+          onAgain={() => setNonce((value) => value + 1)}
+        />
+      ) : (
+        <LevelGate gameId={gameId} title={title} onPick={setLevel} />
+      )}
+    </PlayShell>
+  );
+}
+
+function LevelSession({
+  gameId,
+  level,
   make,
   onAgain,
 }: {
   gameId: string;
-  make: () => Task[];
+  level: LevelId;
+  make: (level: LevelId) => Task[];
   onAgain: () => void;
 }) {
-  const [tasks] = useState(make);
-  return <GameSession gameId={gameId} tasks={tasks} onAgain={onAgain} />;
+  const [tasks] = useState(() => make(level));
+  return <GameSession gameId={gameId} level={level} tasks={tasks} onAgain={onAgain} />;
+}
+
+export function AnlautGame() {
+  return <LevelGame gameId="anlaut" title="Erster Laut" make={(level) => makeAnlautTasks(buildAnlautRounds(5, level))} />;
+}
+
+export function CountGame() {
+  return <LevelGame gameId="wie-viele" title="Wie viele?" make={(level) => makeCountTasks(buildCountRounds(level))} />;
 }
 
 export function SilbenGame() {
-  return <ReplayGame gameId="silben" make={() => makeSilbenTasks(buildSilbenRounds())} />;
+  return (
+    <LevelGame
+      gameId="silben"
+      title="Silben"
+      make={(level) => makeSilbenTasks(buildSilbenRounds(5, level), silbenChoices(level))}
+    />
+  );
 }
 
 export function ReadGame() {
-  return <ReplayGame gameId="lesen" make={() => makeReadTasks(buildReadRounds())} />;
+  return <LevelGame gameId="lesen" title="Lesen" make={(level) => makeReadTasks(buildReadRounds(level))} />;
 }
 
 export function HouseGame() {
-  return <ReplayGame gameId="zahlenhaus" make={() => makeHouseTasks(buildHouseRounds())} />;
+  return <LevelGame gameId="zahlenhaus" title="Zahlenhaus" make={(level) => makeHouseTasks(buildHouseRounds(level))} />;
 }
 
 export function SumGame() {
-  return <ReplayGame gameId="rechnen" make={() => makeSumTasks(buildSumRounds())} />;
+  return <LevelGame gameId="rechnen" title="Plus und Minus" make={(level) => makeSumTasks(buildSumRounds(level))} />;
 }
 
 export function FormGame() {
-  return <ReplayGame gameId="formen" make={() => makeFormTasks(buildFormRounds())} />;
+  return <LevelGame gameId="formen" title="Formen" make={(level) => makeFormTasks(buildFormRounds(level), level)} />;
 }
 
 export function NotFound() {

@@ -8,7 +8,24 @@ import {
   topics,
   type SubjectId,
 } from "./data";
-import { formatWhen, progressFor } from "./progress";
+import { formatWhen, levelIsOpen, levelProgress } from "./progress";
+
+const LEVEL_NOTES: Record<string, string> = {
+  anlaut:
+    "Leicht is the current first-sound game, with letters such as A, B, and M. Mittel uses Sch, St, and Sp. Schwer adds Ch and Pf, still as the first sound of a spoken word. These clusters are classroom sounds. Kapitel 6.2 does not list them.",
+  silben:
+    "Leicht uses short words of one to three beats. Mittel uses longer words, up to four beats. Schwer uses longer words, up to five beats. The child still taps how many beats.",
+  lesen:
+    "Leicht is a picture word, then a very short sentence. Mittel uses a slightly longer sentence, such as a colour. Schwer uses a longer sentence. The words are the pictures in the games, not an official Klasse 1 list.",
+  "wie-viele":
+    "Leicht is the current counting game, which already includes some numbers up to 20. Mittel and Schwer stay at or under 20 and use more of the teen numbers, with closer wrong answers. The app does not go past 20.",
+  zahlenhaus:
+    "Leicht splits a roof from 5 to 10. Mittel uses larger roofs, up to 14. Schwer uses roofs up to 20. Zahlenhaus is still a worksheet drawing, not a Kerncurriculum heading.",
+  rechnen:
+    "Leicht is the current plus and minus game, with at least one sum that crosses a ten. Mittel uses more of those crossing sums and differences. Schwer makes every round cross a ten, with answers still from 1 to 20.",
+  formen:
+    "Leicht uses Kreis, Dreieck, Viereck, and oben, unten, links. Mittel and Schwer add Rechteck and rechts. Kapitel 6.2 does not name these shapes.",
+};
 
 function useTitle(title: string) {
   useEffect(() => {
@@ -43,21 +60,24 @@ export function ParentLayout() {
   );
 }
 
-function ProgressLine({ gameId }: { gameId: string }) {
-  const saved = progressFor(gameId);
+function levelLine(gameId: string, level: "leicht" | "mittel" | "schwer", label: string): string {
+  const saved = levelProgress(gameId, level);
   if (!saved) {
-    return (
-      <p className="progress-line" data-testid={`progress-${gameId}`}>
-        Not finished yet.
-      </p>
-    );
+    if (level === "leicht") return `${label}: not finished yet.`;
+    if (!levelIsOpen(gameId, level)) return `${label}: still locked.`;
+    return `${label}: open, not finished yet.`;
   }
   const times = saved.sessions === 1 ? "1 time" : `${saved.sessions} times`;
+  return `${label}: finished ${times}. Best ${saved.bestFirstTry} of 5. Last time ${saved.lastFirstTry} of 5, ${formatWhen(saved.lastFinishedAt)}.`;
+}
+
+function ProgressLine({ gameId }: { gameId: string }) {
   return (
-    <p className="progress-line" data-testid={`progress-${gameId}`}>
-      Finished {times}. Best {saved.bestFirstTry} of 5 first-try stars. Last time {saved.lastFirstTry} of 5,{" "}
-      {formatWhen(saved.lastFinishedAt)}.
-    </p>
+    <div className="progress-line" data-testid={`progress-${gameId}`}>
+      <p>{levelLine(gameId, "leicht", "Leicht")}</p>
+      <p>{levelLine(gameId, "mittel", "Mittel")}</p>
+      <p>{levelLine(gameId, "schwer", "Schwer")}</p>
+    </div>
   );
 }
 
@@ -69,9 +89,11 @@ export function ParentHome() {
       <h1>Bopsi</h1>
       <p className="lede">
         Bopsi is the frog. Your child follows a picture path: first sounds, speaking beats, first words, how many, a
-        number house, plus and minus, then shapes. The next stop opens after the one before it is finished. This page
-        is the map for adults, in the same order. Klasse 1 is the first area. Classes 2 to 5 come later. The games are
-        for any Hessen Klasse 1 family. Nothing is saved under a child’s name.
+        number house, plus and minus, then shapes. The next stop opens after the one before it is finished. Each game
+        has three levels: Leicht, Mittel, and Schwer. Mittel opens after a Leicht finish with at least 3 first-try
+        stars. Schwer opens after Mittel with at least 3 first-try stars. This page is the map for adults, in the same
+        order. Klasse 1 is the first area. Classes 2 to 5 come later. The games are for any Hessen Klasse 1 family.
+        Nothing is saved under a child’s name.
       </p>
       <section className="rule" aria-labelledby="areas-title">
         <h2 id="areas-title">Class areas</h2>
@@ -173,6 +195,10 @@ export function TopicPage() {
       <section>
         <h2>What this is</h2>
         <p>{topic.what}</p>
+      </section>
+      <section>
+        <h2>Leicht, Mittel, and Schwer</h2>
+        <p>{LEVEL_NOTES[topic.gameId]}</p>
       </section>
       <aside className="thin">
         <h2>Where the Hessen source is thin</h2>

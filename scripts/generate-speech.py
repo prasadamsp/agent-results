@@ -56,6 +56,17 @@ ANLAUT = [
     ("Oma", "O"),
     ("Rose", "R"),
     ("Sonne", "S"),
+    ("Schaf", "Sch"),
+    ("Schuh", "Sch"),
+    ("Stern", "St"),
+    ("Stift", "St"),
+    ("Spinne", "Sp"),
+    ("Spiegel", "Sp"),
+    ("Schere", "Sch"),
+    ("Stuhl", "St"),
+    ("Pferd", "Pf"),
+    ("Chor", "Ch"),
+    ("Pflaume", "Pf"),
 ]
 
 SILBEN = [
@@ -69,6 +80,19 @@ SILBEN = [
     ["Ba", "na", "ne"],
     ["To", "ma", "te"],
     ["E", "le", "fant"],
+    ["Erd", "bee", "re"],
+    ["A", "na", "nas"],
+    ["Scho", "ko", "la", "de"],
+    ["E", "le", "fan", "ten"],
+    ["Re", "gen", "bo", "gen"],
+    ["Wasch", "bär"],
+    ["Lo", "ko", "mo", "ti", "ve"],
+    ["Ma", "ri", "en", "kä", "fer"],
+    ["Feu", "er", "wehr"],
+    ["Schmet", "ter", "ling"],
+    ["Wasch", "ma", "schi", "ne"],
+    ["Hub", "schrau", "ber"],
+    ["Kin", "der", "gar", "ten"],
 ]
 
 READ_WORDS = ["Ball", "Haus", "Mond", "Fisch", "Sonne", "Rose", "Auto"]
@@ -80,6 +104,16 @@ READ_SENTENCES = [
     "Das ist die Sonne.",
     "Das ist eine Rose.",
     "Das ist ein Auto.",
+    "Der Ball ist rot.",
+    "Die Sonne ist gelb.",
+    "Das Haus ist groß.",
+    "Der Fisch ist blau.",
+    "Die Rose ist rot.",
+    "Der Ball liegt im Gras.",
+    "Die Sonne scheint am Himmel.",
+    "Der Fisch schwimmt im Wasser.",
+    "Die Rose steht im Garten.",
+    "Das Auto fährt auf der Straße.",
 ]
 
 SUM_SEEDS = [
@@ -95,6 +129,19 @@ SUM_SEEDS = [
     (12, 5, "-"),
     (15, 6, "-"),
     (11, 2, "-"),
+    (6, 7, "+"),
+    (8, 7, "+"),
+    (12, 5, "-"),
+    (14, 6, "-"),
+    (13, 5, "-"),
+    (9, 8, "+"),
+    (8, 6, "+"),
+    (7, 8, "+"),
+    (9, 6, "+"),
+    (15, 7, "-"),
+    (16, 8, "-"),
+    (13, 6, "-"),
+    (14, 8, "-"),
 ]
 
 
@@ -135,15 +182,22 @@ def spoken_lines() -> list[str]:
         "Tippe den Kreis.",
         "Tippe das Dreieck.",
         "Tippe das Viereck.",
+        "Tippe das Rechteck.",
         "Der Ball ist oben.",
         "Der Ball ist unten.",
         "Der Ball ist links.",
+        "Der Ball ist rechts.",
         "Ja! Kreis.",
         "Ja! Dreieck.",
         "Ja! Viereck.",
+        "Ja! Rechteck.",
         "Ja! Oben.",
         "Ja! Unten.",
         "Ja! Links.",
+        "Ja! Rechts.",
+        "Leicht.",
+        "Mittel.",
+        "Schwer.",
         "Viele Sterne.",
         "Noch keine Sterne.",
         "Ein Stern.",
@@ -169,7 +223,7 @@ def spoken_lines() -> list[str]:
     for sentence in READ_SENTENCES:
         lines.add(sentence)
         lines.add(f"Ja! {sentence}")
-    for total in range(5, 11):
+    for total in range(5, 21):
         for known in range(1, total):
             missing = total - known
             lines.add(
@@ -235,8 +289,9 @@ def main() -> None:
         name = clip_name(text)
         wav_path = tmp / f"{name}.wav"
         mp3_path = OUT_DIR / name
-        synthesize(voice, text, wav_path)
-        to_mp3(wav_path, mp3_path)
+        if not mp3_path.exists():
+            synthesize(voice, text, wav_path)
+            to_mp3(wav_path, mp3_path)
         manifest[text] = name
         phonemes[text] = voice.phonemize(text)
         print(f"{index}/{len(lines)} {text}")

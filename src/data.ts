@@ -1,3 +1,5 @@
+import type { LevelId } from "./progress";
+
 export type SubjectId = "deutsch" | "mathematik";
 
 export type AnlautItem = {
@@ -47,11 +49,36 @@ function pickOne<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)] as T;
 }
 
-export function buildAnlautRounds(count = 5): AnlautRound[] {
-  return shuffle(anlautItems)
+export const anlautMittel: readonly AnlautItem[] = [
+  { id: "schaf", word: "Schaf", letter: "Sch", small: "sch" },
+  { id: "schuh", word: "Schuh", letter: "Sch", small: "sch" },
+  { id: "stern", word: "Stern", letter: "St", small: "st" },
+  { id: "stift", word: "Stift", letter: "St", small: "st" },
+  { id: "spinne", word: "Spinne", letter: "Sp", small: "sp" },
+  { id: "spiegel", word: "Spiegel", letter: "Sp", small: "sp" },
+];
+
+export const anlautSchwer: readonly AnlautItem[] = [
+  { id: "schere", word: "Schere", letter: "Sch", small: "sch" },
+  { id: "stuhl", word: "Stuhl", letter: "St", small: "st" },
+  { id: "pferd", word: "Pferd", letter: "Pf", small: "pf" },
+  { id: "chor", word: "Chor", letter: "Ch", small: "ch" },
+  { id: "pflaume", word: "Pflaume", letter: "Pf", small: "pf" },
+];
+
+function anlautPool(level: LevelId): readonly AnlautItem[] {
+  if (level === "mittel") return anlautMittel;
+  if (level === "schwer") return anlautSchwer;
+  return anlautItems;
+}
+
+export function buildAnlautRounds(count = 5, level: LevelId = "leicht"): AnlautRound[] {
+  const pool = anlautPool(level);
+  const letters = [...new Map(pool.map((item) => [item.letter, item])).values()];
+  return shuffle(pool)
     .slice(0, count)
     .map((item) => {
-      const others = shuffle(anlautItems.filter((entry) => entry.letter !== item.letter)).slice(0, 2);
+      const others = shuffle(letters.filter((entry) => entry.letter !== item.letter)).slice(0, 2);
       return { item, choices: shuffle([item, ...others]) };
     });
 }
@@ -101,19 +128,29 @@ function choicesFor(n: number): number[] {
   return shuffle(chosen);
 }
 
-export function buildCountRounds(): CountRound[] {
+function closeChoices(n: number): number[] {
+  const pool = shuffle([n - 1, n + 1, n - 2, n + 2].filter((value) => value >= 1 && value <= 20 && value !== n));
+  return shuffle([n, ...pool.slice(0, 2)]);
+}
+
+export function buildCountRounds(level: LevelId = "leicht"): CountRound[] {
   const small = [1, 2, 3, 4, 5];
   const mid = [6, 7, 8, 9, 10];
   const teen = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-  const picked = [pickOne(small), pickOne(mid), ...shuffle(teen).slice(0, 3)];
-  return shuffle(picked).map((n) => ({ n, choices: choicesFor(n) }));
+  const picked =
+    level === "schwer"
+      ? shuffle(teen).slice(0, 5)
+      : level === "mittel"
+        ? [pickOne(mid), ...shuffle(teen).slice(0, 4)]
+        : [pickOne(small), pickOne(mid), ...shuffle(teen).slice(0, 3)];
+  return shuffle(picked).map((n) => ({ n, choices: level === "leicht" ? choicesFor(n) : closeChoices(n) }));
 }
 
 export type SilbeItem = {
   id: string;
   word: string;
   parts: readonly string[];
-  count: 1 | 2 | 3;
+  count: 1 | 2 | 3 | 4 | 5;
 };
 
 export const silbeItems: readonly SilbeItem[] = [
@@ -129,11 +166,46 @@ export const silbeItems: readonly SilbeItem[] = [
   { id: "elefant", word: "Elefant", parts: ["E", "le", "fant"], count: 3 },
 ];
 
-export function buildSilbenRounds(count = 5): SilbeItem[] {
-  const by = (beats: 1 | 2 | 3) => silbeItems.filter((item) => item.count === beats);
-  const picked = [pickOne(by(1)), pickOne(by(2)), pickOne(by(3))];
-  const rest = shuffle(silbeItems.filter((item) => !picked.includes(item)));
-  return shuffle([...picked, ...rest.slice(0, count - picked.length)]).slice(0, count);
+export const silbeMittel: readonly SilbeItem[] = [
+  { id: "erdbeere", word: "Erdbeere", parts: ["Erd", "bee", "re"], count: 3 },
+  { id: "ananas", word: "Ananas", parts: ["A", "na", "nas"], count: 3 },
+  { id: "schokolade", word: "Schokolade", parts: ["Scho", "ko", "la", "de"], count: 4 },
+  { id: "elefanten", word: "Elefanten", parts: ["E", "le", "fan", "ten"], count: 4 },
+  { id: "regenbogen", word: "Regenbogen", parts: ["Re", "gen", "bo", "gen"], count: 4 },
+  { id: "waschbaer", word: "Waschbär", parts: ["Wasch", "bär"], count: 2 },
+];
+
+export const silbeSchwer: readonly SilbeItem[] = [
+  { id: "lokomotive", word: "Lokomotive", parts: ["Lo", "ko", "mo", "ti", "ve"], count: 5 },
+  { id: "marienkaefer", word: "Marienkäfer", parts: ["Ma", "ri", "en", "kä", "fer"], count: 5 },
+  { id: "feuerwehr", word: "Feuerwehr", parts: ["Feu", "er", "wehr"], count: 3 },
+  { id: "schmetterling", word: "Schmetterling", parts: ["Schmet", "ter", "ling"], count: 3 },
+  { id: "waschmaschine", word: "Waschmaschine", parts: ["Wasch", "ma", "schi", "ne"], count: 4 },
+  { id: "hubschrauber", word: "Hubschrauber", parts: ["Hub", "schrau", "ber"], count: 3 },
+  { id: "kindergarten", word: "Kindergarten", parts: ["Kin", "der", "gar", "ten"], count: 4 },
+];
+
+export function silbenFor(level: LevelId): readonly SilbeItem[] {
+  if (level === "mittel") return silbeMittel;
+  if (level === "schwer") return silbeSchwer;
+  return silbeItems;
+}
+
+export function silbenChoices(level: LevelId): number[] {
+  if (level === "mittel") return [2, 3, 4];
+  if (level === "schwer") return [3, 4, 5];
+  return [1, 2, 3];
+}
+
+export function buildSilbenRounds(count = 5, level: LevelId = "leicht"): SilbeItem[] {
+  const pool = silbenFor(level);
+  if (level === "leicht") {
+    const by = (beats: 1 | 2 | 3) => pool.filter((item) => item.count === beats);
+    const picked = [pickOne(by(1)), pickOne(by(2)), pickOne(by(3))];
+    const rest = shuffle(pool.filter((item) => !picked.includes(item)));
+    return shuffle([...picked, ...rest.slice(0, count - picked.length)]).slice(0, count);
+  }
+  return shuffle(pool).slice(0, count);
 }
 
 export type ReadWord = { id: string; word: string };
@@ -164,7 +236,32 @@ export type ReadRound =
   | { kind: "word"; item: ReadWord; choices: ReadWord[] }
   | { kind: "sentence"; item: ReadSentence; choices: ReadSentence[] };
 
-export function buildReadRounds(): ReadRound[] {
+export const readMittel: readonly ReadSentence[] = [
+  { id: "m-ball", sentence: "Der Ball ist rot.", picture: "ball" },
+  { id: "m-sonne", sentence: "Die Sonne ist gelb.", picture: "sonne" },
+  { id: "m-haus", sentence: "Das Haus ist groß.", picture: "haus" },
+  { id: "m-fisch", sentence: "Der Fisch ist blau.", picture: "fisch" },
+  { id: "m-rose", sentence: "Die Rose ist rot.", picture: "rose" },
+];
+
+export const readSchwer: readonly ReadSentence[] = [
+  { id: "h-ball", sentence: "Der Ball liegt im Gras.", picture: "ball" },
+  { id: "h-sonne", sentence: "Die Sonne scheint am Himmel.", picture: "sonne" },
+  { id: "h-fisch", sentence: "Der Fisch schwimmt im Wasser.", picture: "fisch" },
+  { id: "h-rose", sentence: "Die Rose steht im Garten.", picture: "rose" },
+  { id: "h-auto", sentence: "Das Auto fährt auf der Straße.", picture: "auto" },
+];
+
+export function buildReadRounds(level: LevelId = "leicht"): ReadRound[] {
+  if (level !== "leicht") {
+    const lines = level === "mittel" ? readMittel : readSchwer;
+    return shuffle(lines)
+      .slice(0, 5)
+      .map((item) => {
+        const others = shuffle(lines.filter((line) => line.id !== item.id)).slice(0, 2);
+        return { kind: "sentence" as const, item, choices: shuffle([item, ...others]) };
+      });
+  }
   const words = shuffle(readWords)
     .slice(0, 3)
     .map((item) => {
@@ -202,13 +299,15 @@ function nearChoices(n: number, max: number): number[] {
   return shuffle(chosen);
 }
 
-export function buildHouseRounds(): HouseRound[] {
-  return shuffle([5, 6, 7, 8, 9, 10])
+export function buildHouseRounds(level: LevelId = "leicht"): HouseRound[] {
+  const roofs = level === "schwer" ? [12, 14, 15, 16, 18, 20] : level === "mittel" ? [8, 10, 11, 12, 14] : [5, 6, 7, 8, 9, 10];
+  const maxMissing = level === "leicht" ? 10 : 20;
+  return shuffle(roofs)
     .slice(0, 5)
     .map((total) => {
       const known = 1 + Math.floor(Math.random() * (total - 1));
       const missing = total - known;
-      return { total, known, missing, choices: nearChoices(missing, 10) };
+      return { total, known, missing, choices: nearChoices(missing, maxMissing) };
     });
 }
 
@@ -237,7 +336,36 @@ const SUM_SEEDS: readonly { a: number; b: number; op: SumOp }[] = [
   { a: 11, b: 2, op: "-" },
 ];
 
-export function buildSumRounds(): SumRound[] {
+const SUM_MITTEL: readonly { a: number; b: number; op: SumOp }[] = [
+  { a: 8, b: 5, op: "+" },
+  { a: 9, b: 4, op: "+" },
+  { a: 7, b: 6, op: "+" },
+  { a: 6, b: 7, op: "+" },
+  { a: 8, b: 7, op: "+" },
+  { a: 12, b: 5, op: "-" },
+  { a: 14, b: 6, op: "-" },
+  { a: 13, b: 5, op: "-" },
+];
+
+const SUM_SCHWER: readonly { a: number; b: number; op: SumOp }[] = [
+  { a: 9, b: 8, op: "+" },
+  { a: 8, b: 6, op: "+" },
+  { a: 7, b: 8, op: "+" },
+  { a: 9, b: 6, op: "+" },
+  { a: 15, b: 7, op: "-" },
+  { a: 16, b: 8, op: "-" },
+  { a: 13, b: 6, op: "-" },
+  { a: 14, b: 8, op: "-" },
+];
+
+export function buildSumRounds(level: LevelId = "leicht"): SumRound[] {
+  if (level !== "leicht") {
+    const seeds = shuffle(level === "mittel" ? SUM_MITTEL : SUM_SCHWER).slice(0, 5);
+    return seeds.map((seed) => {
+      const result = seed.op === "+" ? seed.a + seed.b : seed.a - seed.b;
+      return { ...seed, result, choices: level === "schwer" ? closeChoices(result) : choicesFor(result) };
+    });
+  }
   const pool = shuffle(SUM_SEEDS);
   const crosses = (seed: (typeof SUM_SEEDS)[number]) => seed.op === "+" && seed.a < 10 && seed.a + seed.b > 10;
   const chosen = [
@@ -255,15 +383,29 @@ export function buildSumRounds(): SumRound[] {
   });
 }
 
-export type ShapeKind = "kreis" | "dreieck" | "viereck";
-export type PlaceKind = "oben" | "unten" | "links";
+export type ShapeKind = "kreis" | "dreieck" | "viereck" | "rechteck";
+export type PlaceKind = "oben" | "unten" | "links" | "rechts";
 
 export type FormRound = { kind: "shape"; shape: ShapeKind } | { kind: "place"; place: PlaceKind };
 
-export function buildFormRounds(): FormRound[] {
-  const shapes = shuffle<ShapeKind>(["kreis", "dreieck", "viereck"]);
-  const places = shuffle<PlaceKind>(["oben", "unten", "links"]).slice(0, 2);
-  return [...shapes.map((shape) => ({ kind: "shape" as const, shape })), ...places.map((place) => ({ kind: "place" as const, place }))];
+export function shapesFor(level: LevelId): ShapeKind[] {
+  if (level === "leicht") return ["kreis", "dreieck", "viereck"];
+  return ["kreis", "dreieck", "viereck", "rechteck"];
+}
+
+export function placesFor(level: LevelId): PlaceKind[] {
+  if (level === "leicht") return ["oben", "unten", "links"];
+  return ["oben", "unten", "links", "rechts"];
+}
+
+export function buildFormRounds(level: LevelId = "leicht"): FormRound[] {
+  const shapes = shuffle(shapesFor(level));
+  const places = shuffle(placesFor(level)).slice(0, level === "leicht" ? 2 : 2);
+  const pickedShapes = level === "schwer" ? shapes : shapes.slice(0, 3);
+  return [
+    ...pickedShapes.map((shape) => ({ kind: "shape" as const, shape })),
+    ...places.map((place) => ({ kind: "place" as const, place })),
+  ].slice(0, 5);
 }
 
 export function jarSpeech(n: number): string {
