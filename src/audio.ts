@@ -1,5 +1,12 @@
+import { Capacitor } from "@capacitor/core";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
+
 let token = 0;
 let audioContext: AudioContext | null = null;
+
+function nativeSpeech(): boolean {
+  return Capacitor.isNativePlatform();
+}
 
 function pickGermanVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !window.speechSynthesis) return null;
@@ -13,6 +20,10 @@ function pickGermanVoice(): SpeechSynthesisVoice | null {
 }
 
 export function primeVoices(): void {
+  if (nativeSpeech()) {
+    void TextToSpeech.getSupportedLanguages().catch(() => {});
+    return;
+  }
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   window.speechSynthesis.getVoices();
 }
@@ -22,13 +33,42 @@ if (typeof window !== "undefined" && window.speechSynthesis) {
   primeVoices();
 }
 
+function stopSpeech(): void {
+  if (nativeSpeech()) {
+    void TextToSpeech.stop().catch(() => {});
+    return;
+  }
+  if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+async function speakNative(text: string, my: number): Promise<void> {
+  if (my !== token) return;
+  try {
+    await TextToSpeech.speak({
+      text,
+      lang: "de-DE",
+      rate: 0.9,
+      pitch: 1.05,
+      volume: 1,
+      category: "ambient",
+    });
+  } catch {
+    // A missing German voice must not stop the game.
+  }
+}
+
 /** Speak German. Returns a cancel function for effect cleanup. */
 export function speakGerman(text: string): () => void {
-  if (typeof window === "undefined" || !window.speechSynthesis) return () => {};
+  if (typeof window === "undefined") return () => {};
+  if (!nativeSpeech() && !window.speechSynthesis) return () => {};
   const my = ++token;
-  window.speechSynthesis.cancel();
+  stopSpeech();
   const timer = window.setTimeout(() => {
     if (my !== token) return;
+    if (nativeSpeech()) {
+      void speakNative(text, my);
+      return;
+    }
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "de-DE";
     utter.rate = 0.9;
@@ -41,7 +81,7 @@ export function speakGerman(text: string): () => void {
   return () => {
     window.clearTimeout(timer);
     if (token === my) token += 1;
-    window.speechSynthesis.cancel();
+    stopSpeech();
   };
 }
 
@@ -58,9 +98,10 @@ function makeUtterance(text: string): SpeechSynthesisUtterance {
 
 /** Say a word as separate beats, such as "Ap" then "fel". */
 export function speakGermanParts(parts: readonly string[]): () => void {
-  if (typeof window === "undefined" || !window.speechSynthesis || parts.length === 0) return () => {};
+  if (typeof window === "undefined" || parts.length === 0) return () => {};
+  if (!nativeSpeech() && !window.speechSynthesis) return () => {};
   const my = ++token;
-  window.speechSynthesis.cancel();
+  stopSpeech();
   let step = -1;
   let timer = 0;
   const speakAt = (index: number) => {
@@ -68,6 +109,15 @@ export function speakGermanParts(parts: readonly string[]): () => void {
     step = index;
     const part = parts[index];
     if (!part) return;
+    if (nativeSpeech()) {
+      void speakNative(part, my).then(() => {
+        if (my !== token || step !== index) return;
+        timer = window.setTimeout(() => {
+          if (index + 1 < parts.length) speakAt(index + 1);
+        }, 220);
+      });
+      return;
+    }
     const utter = makeUtterance(part);
     const gap = window.setTimeout(() => {
       if (my !== token || step !== index) return;
@@ -86,7 +136,7 @@ export function speakGermanParts(parts: readonly string[]): () => void {
   return () => {
     window.clearTimeout(timer);
     if (token === my) token += 1;
-    window.speechSynthesis.cancel();
+    stopSpeech();
   };
 }
 

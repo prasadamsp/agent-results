@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Android build output and signing secrets. Never commit a keystore.
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+android/captures
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

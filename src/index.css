@@ -40,6 +40,12 @@ button { cursor: pointer; }
   border: 0;
 }
 
+html, body, #root { max-width: 100%; }
+.sky, .parents {
+  width: min(100%, 840px);
+  margin-left: auto;
+  margin-right: auto;
+}
 .sky {
   min-height: 100dvh;
   display: flex;
@@ -527,7 +533,8 @@ button { cursor: pointer; }
 .word-note, .source-list span, .source-line { color: #3e4a44; }
 .one-line q { font-style: normal; font-weight: 700; }
 .source-line { font-size: 0.98rem; }
-.source-list a { font-weight: 700; color: var(--deutsch); }
+.source-list strong { font-weight: 700; color: var(--deutsch); }
+.source-list span { overflow-wrap: anywhere; }
 code { font-family: ui-monospace, monospace; font-size: 0.95em; }
 
 @media (min-width: 700px) {

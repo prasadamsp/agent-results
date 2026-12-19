@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">App Name Placeholder</string>
+    <string name="title_activity_main">App Name Placeholder</string>
+    <string name="package_name">app.placeholder.hessen</string>
+    <string name="custom_url_scheme">app.placeholder.hessen</string>
+</resources>

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { primeVoices, unlockAudio } from "./audio";
-import { AboutPage, ParentHome, ParentLayout, TopicPage } from "./parents";
+import { AboutPage, ParentHome, ParentLayout, PrivacyPage, TopicPage } from "./parents";
 import { AnlautGame, ChildHome, CountGame, FormGame, HouseGame, NotFound, ReadGame, SilbenGame, SumGame } from "./play";
 
 function ScrollToTop() {
@@ -31,6 +31,7 @@ export default function App() {
         <Route path="/parents" element={<ParentLayout />}>
           <Route index element={<ParentHome />} />
           <Route path="about" element={<AboutPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
           <Route path=":subject/:topicId" element={<TopicPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
