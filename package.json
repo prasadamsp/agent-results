@@ -1,0 +1,9 @@
+{
+  "name": "space-climb",
+  "private": true,
+  "description": "A kid-friendly browser game: climb from the ground through the sky into space.",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "build": "node scripts/check-static.js"
+  }
+}
