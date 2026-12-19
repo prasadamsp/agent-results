@@ -45,6 +45,7 @@ button { cursor: pointer; }
   display: flex;
   flex-direction: column;
   position: relative;
+  overflow-x: hidden;
   background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom) 72%);
   font-family: var(--fredoka);
   color: var(--ink);
@@ -54,8 +55,8 @@ button { cursor: pointer; }
 .sky::after {
   content: "";
   position: absolute;
-  left: -10%;
-  right: -10%;
+  left: 0;
+  right: 0;
   bottom: 0;
   height: 16vh;
   background: var(--grass);
