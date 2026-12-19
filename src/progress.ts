@@ -55,6 +55,15 @@ export function recordSession(gameId: string, firstTryStars: number): void {
   localStorage.setItem(KEY, JSON.stringify(all));
 }
 
+/** A stop opens after the previous stop has been finished once. A stop already finished stays open. */
+export function stopIsOpen(gameIds: readonly string[], index: number): boolean {
+  if (index <= 0) return true;
+  const here = gameIds[index];
+  const previous = gameIds[index - 1];
+  if (here && (progressFor(here)?.sessions ?? 0) > 0) return true;
+  return Boolean(previous && (progressFor(previous)?.sessions ?? 0) > 0);
+}
+
 export function starJar(): number {
   const all = loadProgress();
   if (typeof all.jar === "number") return all.jar;

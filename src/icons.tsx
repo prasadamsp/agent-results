@@ -41,6 +41,26 @@ export function GrownupIcon() {
   );
 }
 
+export function MusicIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M18 34V14l18-4v20" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
+      <circle cx="14" cy="34" r="5" fill="currentColor" />
+      <circle cx="32" cy="30" r="5" fill="currentColor" />
+      {muted ? <path d="M10 10l28 28" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" /> : null}
+    </svg>
+  );
+}
+
+export function LockIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <rect x="12" y="22" width="24" height="18" rx="4" fill="currentColor" />
+      <path d="M18 22v-6a6 6 0 0 1 12 0v6" fill="none" stroke="currentColor" strokeWidth="3.5" />
+    </svg>
+  );
+}
+
 export function StarIcon({ kind }: { kind: "wait" | "gold" | "soft" }) {
   return (
     <svg viewBox="0 0 24 24" className={`star star-${kind}`} aria-hidden>

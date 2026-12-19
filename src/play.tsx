@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { chime, speakGerman, speakGermanParts } from "./audio";
+import { chime, musicMuted, setMusicMuted, speakGerman, speakGermanParts } from "./audio";
 import {
   buildAnlautRounds,
   buildCountRounds,
@@ -22,10 +22,10 @@ import {
   type SilbeItem,
   type SumRound,
 } from "./data";
-import { AgainIcon, GrownupIcon, HouseIcon, SpeakerIcon, StarIcon } from "./icons";
+import { AgainIcon, GrownupIcon, HouseIcon, LockIcon, MusicIcon, SpeakerIcon, StarIcon } from "./icons";
 import { Picture, TenFrames } from "./pictures";
 import { Bopsi, type BopsiMood } from "./bopsi";
-import { progressFor, recordSession, starJar } from "./progress";
+import { progressFor, recordSession, starJar, stopIsOpen } from "./progress";
 import { NumberHouse, PlaceCard, ShapeTile, SumScene } from "./scenes";
 
 type StarKind = "wait" | "gold" | "soft";
@@ -279,6 +279,26 @@ function StarRow({ stars }: { stars: StarKind[] }) {
   );
 }
 
+function MusicButton() {
+  const [muted, setMuted] = useState(() => musicMuted());
+  return (
+    <button
+      type="button"
+      className="icon-btn music-btn"
+      aria-label={muted ? "Musik an" : "Musik aus"}
+      aria-pressed={muted}
+      data-testid="music-toggle"
+      onClick={() => {
+        const next = !muted;
+        setMusicMuted(next);
+        setMuted(next);
+      }}
+    >
+      <MusicIcon muted={muted} />
+    </button>
+  );
+}
+
 function GameDone({
   stars,
   onAgain,
@@ -290,6 +310,11 @@ function GameDone({
   useEffect(() => speakGerman("Geschafft! Toll gemacht."), []);
   return (
     <div className="done" data-testid="done">
+      <div className="celebrate" aria-hidden>
+        {Array.from({ length: 8 }, (_, index) => (
+          <span key={index} className={`burst burst-${index}`} />
+        ))}
+      </div>
       <Bopsi mood="cheer" size={190} />
       <StarRow stars={stars} />
       <p className="sr-only">
@@ -399,6 +424,7 @@ function GameSession({
         >
           <SpeakerIcon />
         </button>
+        <MusicButton />
         <Bopsi mood={mood} size={64} />
       </header>
       <div className="sr-only" aria-live="polite">
@@ -461,9 +487,10 @@ function PlayShell({ children }: { children: ReactNode }) {
   );
 }
 
-const PATH_STOPS: { id: string; speech: string; art: ReactNode }[] = [
+const PATH_STOPS: { id: string; name: string; speech: string; art: ReactNode }[] = [
   {
     id: "anlaut",
+    name: "Erster Laut",
     speech: "Deutsch. Erster Laut.",
     art: (
       <>
@@ -472,21 +499,23 @@ const PATH_STOPS: { id: string; speech: string; art: ReactNode }[] = [
       </>
     ),
   },
-  { id: "silben", speech: "Silben.", art: <Picture id="sonne" /> },
-  { id: "lesen", speech: "Lesen.", art: <Picture id="fisch" /> },
-  { id: "wie-viele", speech: "Wie viele?", art: <TenFrames n={7} /> },
-  { id: "zahlenhaus", speech: "Zahlenhaus.", art: <NumberHouse total={5} known={2} /> },
-  { id: "rechnen", speech: "Plus und Minus.", art: <SumScene a={3} b={2} op="+" /> },
-  { id: "formen", speech: "Formen.", art: <ShapeTile kind="dreieck" /> },
+  { id: "silben", name: "Silben", speech: "Silben.", art: <Picture id="sonne" /> },
+  { id: "lesen", name: "Lesen", speech: "Lesen.", art: <Picture id="fisch" /> },
+  { id: "wie-viele", name: "Wie viele?", speech: "Wie viele?", art: <TenFrames n={7} /> },
+  { id: "zahlenhaus", name: "Zahlenhaus", speech: "Zahlenhaus.", art: <NumberHouse total={5} known={2} /> },
+  { id: "rechnen", name: "Plus und Minus", speech: "Plus und Minus.", art: <SumScene a={3} b={2} op="+" /> },
+  { id: "formen", name: "Formen", speech: "Formen.", art: <ShapeTile kind="dreieck" /> },
 ];
+
+const PATH_IDS = PATH_STOPS.map((stop) => stop.id);
 
 function StopStars({ gameId }: { gameId: string }) {
   const saved = progressFor(gameId);
-  if (!saved || saved.sessions < 1) return null;
+  const filled = saved?.bestFirstTry ?? 0;
   return (
     <span className="stop-stars" aria-hidden>
       {Array.from({ length: 5 }, (_, index) => (
-        <StarIcon key={index} kind={index < saved.bestFirstTry ? "gold" : "wait"} />
+        <StarIcon key={index} kind={index < filled ? "gold" : "wait"} />
       ))}
     </span>
   );
@@ -495,14 +524,19 @@ function StopStars({ gameId }: { gameId: string }) {
 export function ChildHome() {
   const navigate = useNavigate();
   const jar = starJar();
+  const doneCount = PATH_IDS.filter((id) => (progressFor(id)?.sessions ?? 0) > 0).length;
+  const nextIndex = PATH_IDS.findIndex((id, index) => stopIsOpen(PATH_IDS, index) && (progressFor(id)?.sessions ?? 0) < 1);
   useEffect(() => {
     document.title = "Bopsi";
   }, []);
   return (
     <div className="sky" lang="de">
-      <Link to="/parents" className="grownup" aria-label="Eltern" data-testid="parents-link">
-        <GrownupIcon />
-      </Link>
+      <div className="home-tools">
+        <MusicButton />
+        <Link to="/parents" className="grownup" aria-label="Eltern" data-testid="parents-link">
+          <GrownupIcon />
+        </Link>
+      </div>
       <div className="play-column home-column">
         <p className="app-name">Bopsi</p>
         <div className="home-top">
@@ -513,7 +547,7 @@ export function ChildHome() {
             aria-label="Bopsi"
             onClick={() => speakGerman("Hallo! Ich bin Bopsi. Tippe auf den Weg.")}
           >
-            <Bopsi mood="idle" size={120} />
+            <Bopsi mood="idle" size={84} />
             <span className="pip-speak-badge">
               <SpeakerIcon />
             </span>
@@ -536,31 +570,54 @@ export function ChildHome() {
         <p className="area-now" data-testid="area-klasse-1">
           Klasse 1
         </p>
+        <p className="path-progress" data-testid="path-progress">
+          {doneCount} von 7
+        </p>
         <ol className="path" data-testid="picture-path">
-          {PATH_STOPS.map((stop) => (
-            <li key={stop.id}>
-              <div className="stop-row">
-                <button
-                  type="button"
-                  className="stop"
-                  data-testid={`path-${stop.id}`}
-                  aria-label={stop.speech}
-                  onClick={() => navigate(`/play/${stop.id}`)}
-                >
-                  <span className="stop-art">{stop.art}</span>
-                  <StopStars gameId={stop.id} />
-                </button>
-                <button
-                  type="button"
-                  className="mini-speaker"
-                  aria-label={stop.speech}
-                  onClick={() => speakGerman(stop.speech)}
-                >
-                  <SpeakerIcon />
-                </button>
-              </div>
-            </li>
-          ))}
+          {PATH_STOPS.map((stop, index) => {
+            const open = stopIsOpen(PATH_IDS, index);
+            const done = (progressFor(stop.id)?.sessions ?? 0) > 0;
+            const next = index === nextIndex;
+            return (
+              <li key={stop.id} className={index % 2 === 1 ? "path-right" : "path-left"}>
+                <div className="stop-row">
+                  <button
+                    type="button"
+                    className={`stop${open ? "" : " is-locked"}${done ? " is-done" : ""}${next ? " is-next" : ""}`}
+                    data-testid={`path-${stop.id}`}
+                    aria-label={stop.speech}
+                    aria-disabled={!open}
+                    onClick={() => {
+                      if (!open) {
+                        speakGerman(stop.speech);
+                        return;
+                      }
+                      navigate(`/play/${stop.id}`);
+                    }}
+                  >
+                    <span className="stop-art">{stop.art}</span>
+                    <span className="stop-copy">
+                      <span className="stop-name">{stop.name}</span>
+                      <StopStars gameId={stop.id} />
+                    </span>
+                    {open ? null : (
+                      <span className="stop-lock" aria-hidden>
+                        <LockIcon />
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="mini-speaker"
+                    aria-label={stop.speech}
+                    onClick={() => speakGerman(stop.speech)}
+                  >
+                    <SpeakerIcon />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ol>
         <div className="later-areas" data-testid="later-areas">
           <p className="later-label">Später</p>
